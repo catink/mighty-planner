@@ -108,10 +108,6 @@ node local.mjs
 
 </details>
 
-## 今年你最想完成的一件事，今天能先做哪一步？
-
-[告诉我一个使用场景](https://github.com/catink/mighty-planner/issues/new?template=use-case.md)。如果你试过了，也欢迎说说在哪一步停了下来。用虚构内容举例就好，请勿贴出真实日程、配对码或私密日志。
-
 ## 使用许可
 
 本项目的原创代码和文档采用 [PolyForm Noncommercial 1.0.0](LICENSE)。允许在许可范围内为非商业目的使用、修改和分享。分发时请一并提供许可全文或官方链接，并保留必要声明。未经另行授权，不得将本项目用于商业目的，例如销售软件或经营收费托管服务。具体适用范围及例外以许可原文为准。第三方组件保留各自的许可与声明，详见 [第三方说明](THIRD_PARTY_NOTICES.txt)。
