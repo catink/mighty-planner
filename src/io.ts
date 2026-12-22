@@ -115,37 +115,41 @@ export function demo() {
     d.tasks.push(t)
     return t.id
   }
-  const y = make('出版第一本摄影集', { span: 'year', starred: true })
-  const q = make('完成全书初稿', { span: 'quarter', parent: y })
-  const m = make('完成城市篇', { span: 'month', parent: q })
-  const w = make('整理城市夜景专题', { span: 'week', parent: m })
-  make('筛选 20 张街头夜景照片', {
+  const y = make('发布我的第一个 LLM 项目', { span: 'year', starred: true })
+  const q = make('做出论文问答助手原型', { span: 'quarter', parent: y })
+  const m = make('让回答标出原文页码', { span: 'month', parent: q })
+  const w = make('跑通单篇论文检索', { span: 'week', parent: m })
+  make('按页提取一篇 PDF 的文本', {
     slot: 'morning',
     time: '09:30',
-    duration: 45,
+    duration: 30,
     parent: w,
     priority: 3,
     starred: true,
-    tags: ['摄影'],
+    tags: ['检索'],
   })
-  make('联系印刷工作室', { slot: 'morning', time: '10:30', duration: 20, done: Date.now() })
-  make('和设计师确认封面', {
+  make('选好测试论文', { slot: 'morning', time: '10:30', duration: 20, done: Date.now() })
+  make('整理模型调用笔记', {
+    list: 'learn',
     slot: 'afternoon',
     time: '14:00',
     duration: 60,
     deadline: now,
-    tags: ['设计'],
+    tags: ['学习'],
   })
-  make('写照片的配文', { slot: 'afternoon', duration: 30, parent: w })
-  make('沿江散步，拍一组蓝调时刻', { list: 'life', slot: 'evening', time: '18:30', duration: 40 })
-  make('读半小时《看不见的城市》', { list: 'learn', repeat: 'daily', duration: 30 })
-  make('调整照片顺序', { date: addDays(now, 1), parent: w })
-  make('周末去看摄影展', { date: addDays(now, 4), list: 'life' })
-  make('查一下装帧工艺', { date: '', span: 'inbox' })
+  make('检索最相关的 3 段原文', { slot: 'afternoon', duration: 30, parent: w })
+  make('记录检索失败的例子', { slot: 'evening', time: '18:30', duration: 40 })
+  make('复习向量检索原理', { list: 'learn', repeat: 'daily', duration: 30 })
+  make('用 5 个问题核对结果', { date: addDays(now, 1), parent: w })
+  make('和同学试用问答原型', { date: addDays(now, 4) })
+  make('整理多篇论文的测试集', { date: '', span: 'inbox' })
+  make('让模型根据原文回答并引用页码', { date: '', span: 'inbox', parent: m })
+  make('做出上传 PDF 和提问的界面', { date: '', span: 'inbox', parent: q })
+  make('完成用户测试并发布项目', { date: '', span: 'inbox', parent: y })
   d.habits = [
     {
       id: 'exercise',
-      title: '拉伸 10 分钟',
+      title: '写项目日志',
       color: '#26b49b',
       days: [-3, -2, -1].map((n) => addDays(now, n)),
     },
