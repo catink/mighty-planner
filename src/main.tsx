@@ -90,10 +90,11 @@ import './cloud.css'
 import './mobile.css'
 import './netlify.css'
 import './goals.css'
-import { useNewVersion } from './AppUpdate'
+import { registerUpdates, useNewVersion } from './AppUpdate'
 import { DueAlerts } from './DueAlerts'
 import { Teams } from './Teams'
 import { readInvite } from './team'
+import { trial } from './trialMode'
 let incoming = readInvite()
 
 const pages: Record<string, string> = {
@@ -155,7 +156,7 @@ function App({ initial, firstTeam }: { initial: Data; firstTeam: string }) {
     return () => window.removeEventListener('hashchange', handle)
   }, [])
   const [data, setData] = useState(initial),
-    personal = useRef<Data | null>(null),
+    personal = useRef<Data | null>(trial ? initial : null),
     inDemo = !!personal.current
   const [now, setNow] = useState(today()),
     [date, setDate] = useState(today()),
@@ -310,10 +311,15 @@ function App({ initial, firstTeam }: { initial: Data; firstTeam: string }) {
     }
   }
   function commit(next: Data, msg = '') {
+    if (trial && next.tasks.length > initial.tasks.length + trial.limit) {
+      tell('体验版最多新增 ' + trial.limit + ' 项，重置后可重新体验')
+      return false
+    }
     if (undo.current.length >= 30) undo.current.shift()
     undo.current.push(data)
     write(next)
     if (msg) tell(msg)
+    return true
   }
   function revert() {
     const last = undo.current.pop()
@@ -323,7 +329,7 @@ function App({ initial, firstTeam }: { initial: Data; firstTeam: string }) {
     }
   }
   function mutate(next: Task[], msg = '') {
-    commit({ ...data, tasks: reconcile(next) }, msg)
+    return commit({ ...data, tasks: reconcile(next) }, msg)
   }
   function patch(t: Task, p: Partial<Task>, msg = '') {
     mutate(
@@ -332,6 +338,10 @@ function App({ initial, firstTeam }: { initial: Data; firstTeam: string }) {
     )
   }
   function sample() {
+    if (trial) {
+      if (confirm('重置会清除本次修改，恢复示例计划。继续吗？')) location.reload()
+      return
+    }
     close()
     setTimer(initTimer)
     undo.current = []
@@ -475,7 +485,7 @@ function App({ initial, firstTeam }: { initial: Data; firstTeam: string }) {
       ...(exists ? data.tasks.map((x) => (x.id === t.id ? t : x)) : [...data.tasks, t]),
       ...children,
     ]
-    mutate(next, exists ? '已保存修改' : '已添加到' + when(t))
+    if (!mutate(next, exists ? '已保存修改' : '已添加到' + when(t))) return
     edit(open || null)
   }
   function quickDraft(text: string, listId: string) {
@@ -513,7 +523,8 @@ function App({ initial, firstTeam }: { initial: Data; firstTeam: string }) {
       const t = newTask(preset(draft))
       const selected = listsById.get(t.list)
       const destination = selected?.name || (defaultList ? '无清单' : '')
-      mutate([...data.tasks, t], '已添加到' + when(t) + (destination ? ' · ' + destination : ''))
+      if (!mutate([...data.tasks, t], '已添加到' + when(t) + (destination ? ' · ' + destination : '')))
+        return
     }
     clearQuick()
   }
@@ -1012,7 +1023,7 @@ function App({ initial, firstTeam }: { initial: Data; firstTeam: string }) {
             <img src={logo} />
             <b>无敌计划大王</b>
           </div>
-          {personalSite && !inDemo && (
+          {personalSite && (!inDemo || trial) && (
             <div className="tm-tabs tm-personal">
               <button aria-pressed="true" onClick={() => see('plan')}>
                 <UserRound />
@@ -1094,7 +1105,14 @@ function App({ initial, firstTeam }: { initial: Data; firstTeam: string }) {
         </aside>
       )}
       <div className="workspace">
-        {inDemo && (
+        {trial && (
+          <trial.Bar
+            remaining={trial.limit + initial.tasks.length - data.tasks.length}
+            reset={sample}
+            info={() => setModal('settings')}
+          />
+        )}
+        {inDemo && !trial && (
           <div className="demo">
             正在体验示例，退出后丢弃示例中的更改
             <button onClick={sample}>
@@ -1478,7 +1496,7 @@ function App({ initial, firstTeam }: { initial: Data; firstTeam: string }) {
         openTask={(t) => edit(t)}
       />
       <MobileNav
-        teams={personalSite && !inDemo ? () => share(true) : undefined}
+        teams={personalSite && (!inDemo || trial) ? () => share(true) : undefined}
         page={page}
         span={span}
         date={date}
@@ -1543,7 +1561,7 @@ function App({ initial, firstTeam }: { initial: Data; firstTeam: string }) {
               className="primary"
               disabled={!bulk.length}
               onClick={() => {
-                mutate([...data.tasks, ...bulk], '已添加 ' + bulk.length + ' 项计划')
+                if (!mutate([...data.tasks, ...bulk], '已添加 ' + bulk.length + ' 项计划')) return
                 close()
                 clearQuick()
               }}
@@ -1575,7 +1593,8 @@ function App({ initial, firstTeam }: { initial: Data; firstTeam: string }) {
           remove={named ? nameRemove : undefined}
         />
       )}
-      {modal === 'settings' && (
+      {modal === 'settings' && trial && <trial.Info close={close} />}
+      {modal === 'settings' && !trial && (
         <Settings
           available={available}
           canRefresh={
@@ -1595,9 +1614,14 @@ function App({ initial, firstTeam }: { initial: Data; firstTeam: string }) {
         />
       )}
       {msg && (
-        <div className="toast" role="status">
+        <div
+          className={trial && msg.startsWith('体验版') ? 'toast trialWarning' : 'toast'}
+          role="status"
+        >
           {msg}
-          {undo.current.length > 0 && msg !== '已撤销' && <button onClick={revert}>撤销</button>}
+          {undo.current.length > 0 && msg !== '已撤销' && !(trial && msg.startsWith('体验版')) && (
+            <button onClick={revert}>撤销</button>
+          )}
           <button onClick={() => message('')}>
             <X />
           </button>
@@ -1606,13 +1630,7 @@ function App({ initial, firstTeam }: { initial: Data; firstTeam: string }) {
     </div>
   )
 }
-if (hosted && /^\?update=[0-9a-f]{16}$/.test(location.search))
-  history.replaceState(null, '', '/' + location.hash)
-if (hosted && 'serviceWorker' in navigator) {
-  navigator.serviceWorker
-    .register('/sw.js', { updateViaCache: 'none' })
-    .catch(() => console.warn('离线启动暂不可用'))
-}
+registerUpdates()
 const root = createRoot(document.getElementById('root')!)
 function launch(firstTeam = '') {
   load()

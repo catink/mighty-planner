@@ -1,3 +1,4 @@
+import { trial } from './trialMode'
 import { useState, useEffect, useRef, type ReactNode } from 'react'
 import {
   X,
@@ -216,7 +217,9 @@ function ReminderPresets({ task, choose }: { task: Task; choose: (stamp: string)
         {hint} {task.done ? '本项已完成，不会提醒。' : outdated ? '原提醒已过期。' : ''}
       </p>
       <p id="reminder-help">
-        个人计划在前台时会弹窗，Mac 支持系统通知。手机后台推送可在「设置与备份」中开启。
+        {trial
+          ? '这里可以试设北京时间提醒。体验版不发送通知。'
+          : '个人计划在前台时会弹窗，Mac 支持系统通知。手机后台推送可在「设置与备份」中开启。'}
       </p>
     </div>
   )

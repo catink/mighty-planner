@@ -98,3 +98,13 @@ export function AppUpdate({ safe, available }: { safe: boolean; available: boole
     </div>
   )
 }
+
+export function registerUpdates() {
+  if (hosted && /^\?update=[0-9a-f]{16}$/.test(location.search))
+    history.replaceState(null, '', '/' + location.hash)
+  if (hosted && 'serviceWorker' in navigator) {
+    navigator.serviceWorker
+      .register('/sw.js', { updateViaCache: 'none' })
+      .catch(() => console.warn('离线启动暂不可用'))
+  }
+}
