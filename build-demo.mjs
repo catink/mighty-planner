@@ -1,108 +1,45 @@
-// Build the standalone demo without changing the hosted or native app.
-import { build } from "vite";
-import { viteSingleFile } from "vite-plugin-singlefile";
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import assert from "node:assert/strict";
-
-process.chdir(fileURLToPath(new URL(".", import.meta.url)));
-const project = "https://github.com/catink/mighty-planner";
-const terms = "https://polyformproject.org/licenses/noncommercial/1.0.0";
-const banner = `<span>离线体验 · 不保存</span>
-  <button onClick={sample}>重置</button>
-  <a href="${terms}" target="_blank" rel="noopener noreferrer">非商业许可</a>
-  <a href="${project}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>`;
-const edits = {
-  "main.tsx": [
-    [
-      "personal = useRef<Data | null>(null)",
-      "personal = useRef<Data | null>(initial)",
-    ],
-    ["useState<Span>('day')", "useState<Span>('week')"],
-    [
-      /function sample\(\) \{[\s\S]*?\n  \}\n  function preset/,
-      "function sample() { location.reload() }\n  function preset",
-    ],
-    [/正在体验示例[\s\S]*?<\/button>/, banner],
-  ],
-  "Tools.tsx": [
-    ["退出示例", "重置示例"],
-    [
-      "浏览器版保存在当前浏览器，不提供系统提醒。建议定期导出备份。",
-      "离线体验不保存修改，刷新即可重置。云同步和系统提醒需另行部署。",
-    ],
-  ],
-  "io.ts": [
-    [/export const bridge = .*/, "export const bridge = undefined"],
-    [
-      /const key = 'shixu-plans-v1'[\s\S]*?export function reminders/,
-      'export async function load(){ return demo() }\nexport async function save(){ throw Error("仅限体验") }\nexport function reminders',
-    ],
-  ],
-  "DueAlerts.tsx": [[/const scope = bridge .*/, "const scope = ''"]],
-  "device.ts": [
-    [
-      /export const hosted = [\s\S]*?export let browserUser/,
-      "export const hosted = false, personalSite = false, siteURL = ''\nexport async function record(){throw Error('仅限体验')}\nexport let browserUser",
-    ],
-  ],
-};
-const seen = new Set();
+// The limited demo is a separate entry point. It never imports the planner shell.
+import { build } from 'esbuild'
+import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import assert from 'node:assert/strict'
+process.chdir(fileURLToPath(new URL('.', import.meta.url)))
 const result = await build({
-  configFile: false,
-  esbuild: { jsx: "automatic" },
-  envFile: false,
-  publicDir: false,
-  base: "./",
-  plugins: [
-    {
-      name: "demo-only",
-      enforce: "pre",
-      transform(source, id) {
-        const file = Object.keys(edits).find((n) => id.endsWith("/src/" + n));
-        if (!file) return;
-        for (const [from, to] of edits[file]) {
-          const updated = source.replace(from, to);
-          assert.notEqual(updated, source, "Check demo integration in " + file);
-          source = updated;
-        }
-        seen.add(file);
-        return source;
-      },
-    },
-    viteSingleFile(),
-  ],
-  build: { write: false, target: "safari16" },
-});
-assert.equal(seen.size, Object.keys(edits).length);
-const raw = result.output.find((item) => item.fileName === "index.html").source;
-const license = ["LICENSE", "THIRD_PARTY_NOTICES.txt"]
-  .map((name) => readFileSync(name, "utf8"))
-  .join("\n")
-  .replaceAll("&", "&amp;")
-  .replaceAll("<", "&lt;");
-const html = raw
-  .replace(
-    /<meta http-equiv="Content-Security-Policy"[^>]+>/i,
-    `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">`,
-  )
-  .replace("<title>", "<title>离线体验 · ")
-  .replace(
-    "</head>",
-    `<style>.demo a {color:#3054b9;text-decoration:none;font-weight:600;padding:4px}.demo a:hover{text-decoration:underline}.demo{flex-wrap:wrap}</style></head>`,
-  )
-  .replace(
-    "</body>",
-    `<pre hidden id="license-notices">${license}</pre></body>`,
-  );
+  entryPoints: ['demo/trial.tsx'],
+  bundle: true,
+  write: false,
+  metafile: true,
+  minify: true,
+  jsx: 'automatic',
+  target: 'safari16',
+  define: { 'process.env.NODE_ENV': '"production"' },
+})
+for (const file of Object.keys(result.metafile.inputs)) {
+  if (file.startsWith('src/'))
+    assert.ok(['src/model.ts', 'src/hierarchy.ts', 'src/beijing.ts'].includes(file), file)
+}
+const icon = 'data:image/png;base64,' + readFileSync('cloud/public/icon-192.png').toString('base64')
+const js = result.outputFiles[0].text.replaceAll('__ICON__', icon).replace(/<\/script/gi, '<\\/script')
+const css = readFileSync('demo/trial.css', 'utf8')
+const notice = ['LICENSE', 'THIRD_PARTY_NOTICES.txt']
+  .map((f) => readFileSync(f, 'utf8'))
+  .join('\n')
+  .replaceAll('&', '&amp;')
+  .replaceAll('<', '&lt;')
+const html = `<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer"><meta name="theme-color" content="#f4f6ff">
+<title>无敌计划大王 · 互动体验</title>
+<meta name="description" content="从今天到全年，亲手安排第一个 LLM 项目。只用示例数据，刷新即重置。">
+<link rel="icon" href="${icon}"><link rel="license" href="https://polyformproject.org/licenses/noncommercial/1.0.0">
+<style>${css}</style></head><body><div id="root"></div>
+<noscript>互动体验需要 JavaScript。<a href="https://github.com/catink/mighty-planner">查看项目图解</a></noscript>
+<pre hidden id="license-notices">${notice}</pre><script>${js}</script></body></html>`
 assert.ok(
-  html.includes("connect-src 'none'") &&
-    html.includes(project) &&
-    html.includes("离线体验 · 不保存"),
-);
-assert.ok(
-  !/localStorage|indexedDB|sessionStorage|<script[^>]*\ssrc=/i.test(html),
-  "Unexpected storage or external script",
-);
-mkdirSync("output", { recursive: true });
-writeFileSync("output/mighty-planner-demo.html", html);
+  !/localStorage|indexedDB|sessionStorage|navigator\.serviceWorker|\/api\/|\.netlify\.app|<script[^>]*\ssrc=/i.test(
+    html,
+  ),
+)
+mkdirSync('output', { recursive: true })
+writeFileSync('output/mighty-planner-demo.html', html)

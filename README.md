@@ -1,10 +1,10 @@
-[![无敌计划大王 Mighty Planner · 今天做的事，离今年的目标有多近？从发布第一个 LLM 项目，逐层拆到今天先解析一篇 PDF。](docs/images/cover.png)](https://github.com/catink/mighty-planner/releases/download/v2.2.0-nc/mighty-planner-demo.html)
+[![无敌计划大王 Mighty Planner · 今天做的事，离今年的目标有多近？从发布第一个 LLM 项目，逐层拆到今天先解析一篇 PDF。](docs/images/cover.png)](https://catink.github.io/mighty-planner/)
 
 <div align="center">
 
-**[下载离线体验版](https://github.com/catink/mighty-planner/releases/download/v2.2.0-nc/mighty-planner-demo.html)**　 · 　[自己部署](AI-SETUP.md)　 · 　[下载完整项目](https://github.com/catink/mighty-planner/archive/refs/heads/main.zip)　 · 　[使用许可](LICENSE)
+**[立即在线体验 ↗](https://catink.github.io/mighty-planner/)**　 · 　[自己部署](AI-SETUP.md)　 · 　[下载完整项目](https://github.com/catink/mighty-planner/archive/refs/heads/main.zip)　 · 　[使用许可](LICENSE)
 
-电脑上用浏览器打开下载的 HTML。无需账号，刷新即重置。仅限非商业使用。
+电脑、手机点开即试 · 无需下载或注册 · 只操作示例，刷新重置
 
 </div>
 
@@ -15,6 +15,12 @@
 [年度目标怎么拆](#llm-project) · [快速录入](#capture) · [手机操作](#mobile) · [看板与复盘](#review) · [团队分工](#sync-team) · [开始使用](#get-started)
 
 <sub>下图用一组虚构的论文问答项目计划演示实际界面。点击图片可放大查看。</sub>
+
+## 先用半分钟，试试你的第一个 LLM 项目
+
+[打开互动体验](https://catink.github.io/mighty-planner/)，勾掉「按页提取一篇 PDF 的文本」，看年、季、月、周四层进度一起变化。点任务右侧的星期改期，或者把「记录检索失败的例子」关联到本周。
+
+**体验范围**　只开放一个固定项目，不接收个人文件或自定义计划，不保存修改。以下截图展示完整版。要规划自己的项目，可按[独立部署指南](AI-SETUP.md)配置自己的站点。仅限非商业使用。
 
 ## 拖到日期上改期，拖到目标下拆任务
 
@@ -132,7 +138,7 @@
 
 ### 从今天往上看，分清「这周做完了」和「项目能交付了」
 
-[下载离线体验版](https://github.com/catink/mighty-planner/releases/download/v2.2.0-nc/mighty-planner-demo.html)，在「本周计划」勾掉「按页提取一篇 PDF 的文本」，再打开「目标树」，勾掉另外两项检索任务。
+[打开在线体验](https://catink.github.io/mighty-planner/)，先点「重置」，再勾掉「本周计划」里的三项任务。观察旁边的目标树，哪些目标已经完成，哪些还差一步？
 
 <p align="center"><img src="docs/images/progress.gif" width="620" alt="依次完成 PDF 文本提取、原文检索和五题核对。周目标完成，月目标仍待模型回答并引用页码。"></p>
 
@@ -144,7 +150,7 @@
 
 进度按已列出的最下层任务计数。比如年度目标的 3/6，表示当前列出的六项任务完成了三项，剩余工时可能远超一半。后续任务还可以继续细拆。
 
-> 论文问答助手是用来演示如何规划项目的案例。离线体验版可以拆任务、勾选和看进度，不会解析论文或调用大模型。
+> 论文问答助手是用来演示如何规划项目的案例。在线体验可以勾选、改期、关联示例任务和看进度，不会解析论文或调用大模型。
 
 <a id="review"></a>
 
@@ -174,7 +180,7 @@
 
 ![创建者给小周、阿哲和小夏分别设置管理员、协作者和只读权限；手机端显示协作者本人的任务。](docs/images/roles.png)
 
-团队图来自本机模拟服务。跨设备使用需连接已部署的站点。单文件体验版只使用个人示例数据，刷新后重置。
+团队图来自本机模拟服务。跨设备使用需连接已部署的站点。在线体验不开放真实的团队和设备配对。
 
 | 使用场景 | 功能 |
 | --- | --- |
@@ -191,13 +197,13 @@
 
 | 你想做什么 | 入口 |
 |---|---|
-| 先看看手感 | [单文件离线体验](https://github.com/catink/mighty-planner/releases/download/v2.2.0-nc/mighty-planner-demo.html) · 建议电脑 Chrome 或 Edge 打开，修改不保存 |
+| 先看看手感 | [在线体验固定示例](https://catink.github.io/mighty-planner/) · 浏览器直接打开，刷新重置 |
 | 在一台电脑上模拟两台设备 | [本地双端体验](LOCAL.md) · Node.js 24，两个独立浏览器会话 |
 | 长期使用、跨设备同步、收到提醒 | [部署到自己的 Netlify 账号](AI-SETUP.md) · 先核对免费额度，定时提醒按北京时间 |
 | 收到了团队邀请 | [安装与加入指南](CLIENT.md) · 用邀请方的站点即可 |
 | 升级、备份或排查问题 | [维护手册](OPERATIONS.md) · [测试范围](VERIFIED.md) |
 
-Windows、Linux、Android、iPhone、iPad 和 Mac 可以使用浏览器或可安装网页应用（PWA）。另附 Mac 原生外壳源码。离线体验版不连接服务器，跨设备同步、团队和后台推送需要独立部署。
+Windows、Linux、Android、iPhone、iPad 和 Mac 可以使用浏览器或可安装网页应用（PWA）。另附 Mac 原生外壳源码。跨设备同步、团队和后台推送需要独立部署。
 
 <details>
 <summary><strong>开发者快速开始</strong></summary>
@@ -212,7 +218,7 @@ node kit.mjs build local-demo.netlify.app
 node local.mjs
 ```
 
-只访问终端输出的本机地址。示例主机名仅用于编译。要从源码构建上面的单文件体验版，安装根目录依赖后执行 `node build-demo.mjs`，产物为 `output/mighty-planner-demo.html`。
+只访问终端输出的本机地址。示例主机名仅用于编译。如需复现公开演示，安装根目录依赖后执行 `node build-demo.mjs`，产物为 `output/mighty-planner-demo.html`。独立入口位于 `demo/trial.tsx`，只复用计划模型及关联逻辑。安装 Playwright WebKit 和本机 Chrome 后，执行 `node demo/trial.test.mjs` 检查交互和刷新重置。GitHub Pages 的 gh-pages 分支只放改名后的 index.html 与 .nojekyll，不要发布项目根目录。
 
 </details>
 
