@@ -1,7 +1,8 @@
 // Trial-only replacements for persistence, accounts and notifications.
 // The planner itself is mounted by src/main.tsx, just like the installed app.
 import { useState } from 'react'
-import { ArrowLeft, ArrowUpRight, Copy, RotateCcw } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Copy } from 'lucide-react'
+import { TrialBar, lessonId } from './Guide'
 import { Dialog } from '../src/Editor'
 import { demo } from '../src/examples'
 import { newTask, today } from '../src/model'
@@ -11,7 +12,20 @@ import type { TrialMode } from '../src/trialMode'
 import logo from '../src/logo.svg'
 import '../src/teams.css'
 export { demo, empty } from '../src/examples'
-export const load = async () => demo()
+export const load = async () => {
+  const sample = demo()
+  sample.tasks.push(
+    newTask({
+      id: lessonId,
+      title: '核对引用页码',
+      time: '09:00',
+      duration: 15,
+      slot: 'morning',
+      list: 'work',
+    }),
+  )
+  return sample
+}
 export const hosted = false,
   personalSite = true,
   bridge = undefined
@@ -43,26 +57,10 @@ const repo = 'https://github.com/catink/mighty-planner'
 const prompt =
   '请帮我安装「无敌计划大王」用于个人非商业用途。先阅读 ' +
   repo +
-  '/blob/main/AI-SETUP.md ，确认我使用的电脑和手机系统，先在本机运行并验证，再按我的需要配置跨设备同步、团队和北京时间提醒。使用我自己的账号，先限免费方案。登录、授权、对外发布或产生费用前请先让我确认。'
+  '/blob/main/AI-SETUP.md ，先确认我的设备和需求。只在电脑上使用时，按本机安装步骤验证保存与备份。如需跨设备同步、团队或手机后台推送，再按指南部署。使用我自己的账号，先限免费方案。登录、授权、对外发布或产生费用前请先让我确认。'
 export const trial: TrialMode = {
   limit: 5,
-  Bar({ remaining, info, reset }) {
-    return (
-      <div className="trialBar">
-        <strong>体验版</strong>
-        <span>刷新重置</span>
-        <span>{remaining ? '还可新增 ' + remaining + ' 项' : '已达新增上限'}</span>
-        <button onClick={reset}>
-          <RotateCcw />
-          重置
-        </button>
-        <button onClick={info}>
-          使用完整版
-          <ArrowUpRight />
-        </button>
-      </div>
-    )
-  },
+  Bar: TrialBar,
   Info({ close }) {
     const [copy, setCopy] = useState('')
     async function copyPrompt() {
@@ -78,7 +76,7 @@ export const trial: TrialMode = {
         <div className="trialInfo">
           <h2>把自己的项目放进来</h2>
           <p>
-            在电脑上长期保存计划、备份和导出日程。用自己的云账号部署后，还能在手机上接着做，接收提醒，或邀请同伴分工。
+            个人计划可以保存在自己的电脑上。需要手机和电脑自动同步时，再配置服务器。部署后也能接收手机后台提醒、邀请同伴协作。
           </p>
           <p>你可以自己安装，也可以把安装说明交给能操作电脑的 AI。</p>
           <div>

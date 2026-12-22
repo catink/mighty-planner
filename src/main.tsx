@@ -1061,7 +1061,12 @@ function App({ initial, firstTeam }: { initial: Data; firstTeam: string }) {
             })}
             <div className="groupHead">计划工具</div>
             {extras.map(([k, Icon]) => (
-              <button key={k} className={'nav' + (page === k ? ' active' : '')} onClick={() => see(k)}>
+              <button
+                key={k}
+                data-view={k}
+                className={'nav' + (page === k ? ' active' : '')}
+                onClick={() => see(k)}
+              >
                 <Icon />
                 {pages[k]}
                 {k === 'focus' && !!timer.until && <small className="link">{clock(remaining)}</small>}
@@ -1108,6 +1113,16 @@ function App({ initial, firstTeam }: { initial: Data; firstTeam: string }) {
         {trial && (
           <trial.Bar
             remaining={trial.limit + initial.tasks.length - data.tasks.length}
+            tasks={tasks}
+            weekId={initial.tasks.find((t) => t.span === 'week')?.id || ''}
+            date={date}
+            view={plan ? (showList || filtersOn || part ? 'filtered' : span) : page}
+            overlay={editTask ? 'edit' : modal === 'links' ? 'links-' + target : modal}
+            resume={(d, linked) => {
+              reset()
+              hide(false)
+              go(linked ? 'week' : 'day', d)
+            }}
             reset={sample}
             info={() => setModal('settings')}
           />

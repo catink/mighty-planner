@@ -60,6 +60,8 @@ async function exercise(page, phone) {
     const friday = page.locator('.weekGrid section').nth(4).locator('.morning')
     await task.dragTo(friday)
     await friday.locator('.task').filter({ hasText: title }).waitFor()
+    // The first drag may scroll the top edge of the goal behind the toolbar.
+    await target.scrollIntoViewIfNeeded()
     await task.dragTo(target)
   }
   await score('0/4')

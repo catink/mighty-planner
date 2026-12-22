@@ -30,6 +30,7 @@ const result = await build({
   define: { 'process.env.NODE_ENV': '"production"' },
 })
 const files = Object.keys(result.metafile.inputs)
+assert.ok(files.includes('demo/Guide.tsx'), 'Missing guided trial')
 for (const name of ['main', 'Planner', 'GoalShelf', 'TeamBoard', 'Editor', 'Tools', 'Mobile']) {
   assert.ok(files.includes('src/' + name + '.tsx'), name)
 }

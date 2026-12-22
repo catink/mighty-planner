@@ -308,6 +308,7 @@ export function LinkDialog({
             return (
               <button
                 className="pickerOption"
+                data-candidate-id={t.id}
                 type="button"
                 key={t.id}
                 aria-pressed={selected(t)}
