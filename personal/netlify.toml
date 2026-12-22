@@ -1,0 +1,20 @@
+[build]
+publish = "public"
+functions = "functions"
+[functions]
+node_bundler = "esbuild"
+[[headers]]
+for = "/*"
+[headers.values]
+X-Content-Type-Options = "nosniff"
+X-Frame-Options = "DENY"
+# Keep the origin on same-site POST requests in WebKit without sending referrers off-site.
+Referrer-Policy = "same-origin"
+X-Robots-Tag = "noindex, nofollow, noarchive"
+Permissions-Policy = "camera=(), geolocation=(), microphone=()"
+Cache-Control = "no-cache"
+
+[[headers]]
+for = "/manifest.webmanifest"
+[headers.values]
+Content-Type = "application/manifest+json; charset=utf-8"

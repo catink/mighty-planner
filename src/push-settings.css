@@ -1,0 +1,112 @@
+.settings .pushSettings {
+  margin: 10px 0 16px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--bg);
+  border: 1px solid var(--hair);
+}
+.settings .pushSettings h3 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 7px;
+  color: var(--ink);
+}
+.settings .pushSettings h3 svg {
+  color: var(--blue);
+}
+.settings .pushSettings p,
+.settings .pushSettings [role='status'] {
+  color: var(--secondary);
+  line-height: 1.6;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.settings .pushSettings [role='status']:not(:empty),
+.settings .pushSettings .pushHint,
+.settings .pushSettings [role='alert'] {
+  margin-top: 8px;
+}
+.settings .pushSettings [role='alert'] {
+  color: #ae3636;
+}
+.settings .pushSettings [role='switch'] {
+  justify-content: space-between;
+  min-height: 44px;
+  margin-top: 8px;
+  padding-inline: 0;
+  font-weight: 540;
+}
+.pushKnob {
+  width: 44px;
+  height: 26px;
+  flex: none;
+  padding: 3px;
+  border-radius: 13px;
+  background: #808ba1;
+}
+.pushKnob::before {
+  content: '';
+  display: block;
+  width: 20px;
+  height: 20px;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px #0c17312e;
+}
+[aria-checked='true'] .pushKnob {
+  background: var(--blue);
+}
+[aria-checked='true'] .pushKnob::before {
+  transform: translateX(18px);
+}
+.pushSteps {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-block: 10px;
+}
+.pushSteps span {
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: #fff3dc;
+  color: #8a561b;
+  font-size: 13px;
+}
+.pushSteps span[data-ok='true'] {
+  background: #def6ec;
+  color: #11654c;
+}
+.pushSteps b {
+  font-weight: 600;
+}
+
+.settings .appUpdate > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.settings .appUpdate b {
+  font-size: 13px;
+  color: var(--secondary);
+  font-weight: 520;
+}
+.settings .appUpdate button {
+  padding: 0 6px;
+  width: auto;
+  height: 36px;
+  min-height: 36px;
+  margin: 0;
+  color: var(--blue);
+  font-size: 14px;
+}
+.settings .appUpdate button svg {
+  width: 15px;
+  margin: 0;
+}
+.settings .appUpdate p {
+  font-size: 13px;
+  margin: 0;
+}

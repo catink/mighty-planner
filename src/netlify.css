@@ -1,0 +1,31 @@
+/* The host inserts a 202 x 64 frame after page load. Keep its entire
+   touch target clear, including when editing tasks and when using a drawer. */
+@media (max-width: 820px), (pointer: coarse) and (max-width: 1024px) and (max-height: 540px) {
+  body:has(> #nl-badge-frame:not([hidden])) .app:not(.phoneTyping) {
+    --safe-b: max(68px, env(safe-area-inset-bottom, 0px));
+  }
+  body:has(> #nl-badge-frame:not([hidden])) .mobileDock {
+    position: relative;
+  }
+  body:has(> #nl-badge-frame:not([hidden])) .mobileDock::after {
+    content: '无敌计划大王';
+    position: absolute;
+    inset: auto auto 18px calc(var(--safe-l) + 21px);
+    height: 38px;
+    line-height: 38px;
+    font-size: 14px;
+    font-weight: 590;
+    color: var(--secondary);
+    padding-left: 32px;
+    background: url('./logo.svg') no-repeat left center / 24px 24px;
+    pointer-events: none;
+  }
+  body:has(> #nl-badge-frame:not([hidden])) .pairScreen form {
+    padding-bottom: max(78px, env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (min-width: 821px) {
+  body:has(> #nl-badge-frame:not([hidden])) :is(.rail, .sheet) {
+    padding-bottom: 74px;
+  }
+}

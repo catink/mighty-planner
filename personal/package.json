@@ -1,0 +1,16 @@
+{
+  "name": "shixu-personal",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "cli": "netlify"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.15",
+    "web-push": "4.0.0"
+  },
+  "devDependencies": {
+    "netlify-cli": "^27.31.0"
+  },
+  "license": "PolyForm-Noncommercial-1.0.0"
+}

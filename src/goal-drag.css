@@ -1,0 +1,38 @@
+.app [data-plan-id] :is(.taskTitle, .goalTitle),
+.app .goalTitle[data-plan-id] {
+  -webkit-touch-callout: none;
+}
+@media (pointer: coarse) {
+  .app [data-plan-id] {
+    -webkit-user-drag: none;
+  }
+}
+.app [data-drag-source] {
+  opacity: 0.54;
+}
+.app [data-drag-goal='ready'] {
+  outline: 1.5px dashed #91a8ee;
+  outline-offset: -2px;
+  border-radius: 9px;
+}
+.app [data-drag-goal='over'] {
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+  background: var(--soft);
+  border-radius: 9px;
+}
+.goalDragHint {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+  transform: translateX(-50%);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 20px;
+  white-space: nowrap;
+  background: var(--blue);
+  border-radius: 9px;
+  padding: 6px 12px;
+  box-shadow: 0 4px 16px #263b8e30;
+}

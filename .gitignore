@@ -1,0 +1,14 @@
+node_modules/
+.netlify/
+.env*
+*.key
+*.pem
+dist/
+build/
+output/
+personal/public/
+personal/lib/owner.mjs
+personal/lib/site.mjs
+personal/lib/model.mjs
+Icon.icns
+.DS_Store

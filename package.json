@@ -1,0 +1,31 @@
+{
+  "dependencies": {
+    "lucide-react": "^0.468.0",
+    "qrcode.react": "^4.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "playwright": "^1.56.1",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "vite-plugin-singlefile": "^2.3.4"
+  },
+  "name": "wudi-jihua-dawang",
+  "version": "2.2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "tsx --test tests/*.test.ts",
+    "mac": "npm run build && bash native/build.sh",
+    "check": "npm run build && npm test && node tests/ui.mjs && node tests/mobile-lists.mjs && node tests/quick-list.mjs && node tests/hierarchy.mjs && node tests/hierarchy-touch.mjs",
+    "native-test": "npm run mac && bash native/tests/run.sh && bash native/tests/interface.sh",
+    "web": "npm run build && node prepare-cloud.mjs"
+  },
+  "license": "PolyForm-Noncommercial-1.0.0"
+}

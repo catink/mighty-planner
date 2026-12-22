@@ -1,0 +1,72 @@
+.dueAlert {
+  position: fixed;
+  z-index: 5;
+  right: calc(12px + env(safe-area-inset-right, 0px));
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  width: min(
+    322px,
+    calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))
+  );
+  display: grid;
+  grid-template-columns: 38px 1fr;
+  column-gap: 12px;
+  row-gap: 8px;
+  align-items: center;
+  padding: 14px 14px 10px;
+  border-radius: 18px;
+  border: 1px solid var(--hair);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow:
+    0 6px 30px #25395e1f,
+    0 2px 8px #24395f0d;
+  font-size: 15px;
+}
+.dueAlertIcon {
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  width: 38px;
+  height: 38px;
+  color: var(--blue);
+  background: var(--soft);
+}
+.dueAlertIcon svg {
+  width: 21px;
+  height: 21px;
+}
+.dueAlert small {
+  color: var(--secondary);
+  margin-left: 10px;
+  white-space: nowrap;
+}
+.dueAlert p {
+  color: var(--secondary);
+}
+.dueAlertActions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.dueAlertActions button {
+  color: var(--secondary);
+  height: 36px;
+  min-width: 84px;
+  font-size: 14px;
+  border-radius: 10px;
+}
+.dueAlertActions button:last-child {
+  color: #fff;
+  background: var(--blue);
+  font-weight: 550;
+}
+.dueAlertActions button:last-child:hover {
+  background: #3655ce;
+}
+@media (pointer: coarse) {
+  .dueAlertActions button {
+    height: 44px;
+    min-width: 98px;
+  }
+}

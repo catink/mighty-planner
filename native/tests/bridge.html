@@ -1,0 +1,41 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>Bridge test</title></head>
+<body><script type="module">
+const call=(action,payload="")=>window.webkit.messageHandlers.native.postMessage({action,payload})
+const check=(pass,msg)=>{if(!pass)throw Error(msg)}
+try {
+  const current = await call("load")
+  const previous = current ? JSON.parse(current).count : 0
+  const lastState = await call("cloudStateGet")
+  check((lastState ? JSON.parse(lastState).revision : 0) === previous, 'wrong cloud base')
+  await call('cloudStateSet', '')
+  await call('cloudStateSet', '')
+  check(await call('cloudStateGet') === '', 'failed to clear sync base')
+  const state = JSON.stringify({revision:previous + 1, note:'本地同步状态'})
+  await call('cloudStateSet', state)
+  check(await call('cloudStateSet','bad').then(()=>false,()=>true), 'invalid sync state accepted')
+  check(await call('cloudStateGet') === state, 'sync metadata lost')
+  for (const name of ['cloudLogin','cloudCheck','cloudFetch','cloudOpen']) {
+    check(await call(name,'{}').then(()=>false,e=>String(e).includes('OFFLINE')), 'test isolation '+name)
+  }
+  check(await call('cloudDisconnect') === 'ok', 'test disconnect')
+  check(await call('load') === current,'local data changed by sync state')
+  const types = {date:'2030-06-18',time:'12:34','datetime-local':'2030-06-18T12:34'}
+  for (const [type,value] of Object.entries(types)) {
+    const input = document.createElement('input')
+    input.type = type
+    input.value = value
+    check(input.type===type && input.value===value,type+' failed')
+  }
+  const text = JSON.stringify({name:'示例计划',count:previous+1})
+  check(await call('save',text)==='ok','save failed')
+  check(await call('save','bad').then(()=>false,()=>true),'bad payload accepted')
+  check(await call('load')===text,'roundtrip failed')
+  check(await call('reminders',[])==='ok','empty reminders')
+  check(await call('reminders',[{id:'x',title:'本地验证',at:Date.now()+3600000}])==='denied','isolation failed')
+  check(await call('unknown').then(()=>false,()=>true),'unknown action accepted')
+  await call("save",JSON.stringify({...JSON.parse(text),status:'pass'}))
+} catch(e) {
+  document.body.textContent=String(e)
+  await call("save",JSON.stringify({status:'fail',error:String(e)}))
+}
+</script></body></html>
