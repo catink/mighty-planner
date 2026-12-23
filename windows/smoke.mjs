@@ -1,6 +1,6 @@
 // Disposable Windows runner only. Exercise the public installer, no real planner profile.
 import { chromium } from 'playwright'
-import { execFileSync } from 'node:child_process'
+import { execFileSync,spawn } from 'node:child_process'
 import { existsSync, readFileSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { createHash } from 'node:crypto'
@@ -22,7 +22,7 @@ console.log(ps('(Get-CimInstance Win32_OperatingSystem).Caption'))
 run('curl.exe',['-fsSL','--retry','2',release,'-o',installer])
 assert.equal(createHash('sha256').update(readFileSync(installer)).digest('hex'),'41f8758447d6dac86694a903de270108f7ce47c290bd088ae5ab4f6082e7c2b8')
 console.log('PASS public SHA-256')
-const runtime=()=>ps("Get-ItemProperty 'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\EdgeUpdate\\Clients\\*','HKCU:\\Software\\Microsoft\\EdgeUpdate\\Clients\\*' -ErrorAction SilentlyContinue | Where-Object { $_.name -like '*WebView*' } | Select-Object -ExpandProperty pv")
+const runtime=()=>ps("$paths=@('HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\EdgeUpdate\\Clients','HKCU:\\Software\\Microsoft\\EdgeUpdate\\Clients'); foreach ($dir in $paths){ if(Test-Path $dir){ Get-ChildItem $dir | Get-ItemProperty | Where-Object { $_.name -like '*WebView*' } | Select-Object -ExpandProperty pv } }; exit 0")
 if(!runtime() && !existsSync(path.join(process.env['ProgramFiles(x86)'],'Microsoft','EdgeWebView','Application'))){
  run('curl.exe',['-fsSL','--retry','2','https://go.microsoft.com/fwlink/p/?LinkId=2124703','-o','webview.exe'])
  assert.match(ps("$s=Get-AuthenticodeSignature .\\webview.exe; if ($s.Status -ne 'Valid'){throw 'bad signature'}; $s.SignerCertificate.Subject"),/Microsoft Corporation/)
@@ -52,7 +52,8 @@ async function uninstall(){
 }
 async function open(round){
  const port=9520+round
- ps("$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--remote-debugging-port="+port+"';Start-Process -FilePath '"+app+"'")
+ const child=spawn(app,[],{stdio:'ignore',env:{...process.env,WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-port='+port}})
+ child.on('exit',code=>console.log('App exited',code));child.unref()
  const endpoint='http://127.0.0.1:'+port
  let browser,p
  for(let i=0;i<60&&!browser;i++){
@@ -69,7 +70,7 @@ async function open(round){
    assert.equal(fileURLToPath(p.url()).toLowerCase(),path.join(home,'MightyPlanner','index.html').toLowerCase())
    p.setDefaultTimeout(8000)
    await p.locator('.day').waitFor()
-   const title=ps("(Get-Process MightyPlanner).MainWindowTitle")
+   const title=ps("[Console]::OutputEncoding=[Text.Encoding]::UTF8; (Get-Process MightyPlanner).MainWindowTitle")
    console.log('PASS native process',title,await p.title())
    assert.match(title,/无敌计划大王/)
    await p.context().setOffline(true)
@@ -98,3 +99,4 @@ await install()
 await open(2)
 await uninstall()
 console.log('PASS Windows desktop release')
+
