@@ -1,0 +1,28 @@
+name: Windows desktop installation
+on:
+  push:
+    branches: ['codex/windows-smoke-220']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: windows-2025
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test the released Windows app
+        shell: pwsh
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          if ($LASTEXITCODE) { throw "npm ci failed" }
+          node windows/smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: desktop-proof
+          path: proof/
+          if-no-files-found: ignore
+          retention-days: 5
