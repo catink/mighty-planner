@@ -12,3 +12,10 @@ personal/lib/site.mjs
 personal/lib/model.mjs
 Icon.icns
 .DS_Store
+
+windows/temp/
+windows/*.exe
+windows/planner.ico
+windows/RUNTIME-NOTICES.txt
+windows/app/index.html
+windows/app/*.syso

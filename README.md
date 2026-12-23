@@ -2,9 +2,11 @@
 
 <div align="center">
 
-**[立即在线体验 ↗](https://catink.github.io/mighty-planner/)**　 · 　[自己部署](AI-SETUP.md)　 · 　[下载完整项目](https://github.com/catink/mighty-planner/archive/refs/heads/main.zip)　 · 　[使用许可](LICENSE)
+**[Windows 下载](https://github.com/catink/mighty-planner/releases/download/v2.2.0-desktop/Mighty-Planner-2.2.0-Windows-Setup.exe)　 · 　[Mac 下载](https://github.com/catink/mighty-planner/releases/download/v2.2.0-desktop/Mighty-Planner-2.2.0-macOS-Universal.dmg)　 · 　[免安装版](https://github.com/catink/mighty-planner/releases/download/v2.2.0-desktop/Mighty-Planner-2.2.0-Offline.zip)　 · 　[在线体验](https://catink.github.io/mighty-planner/)**
 
-电脑、手机点开即试 · 无需下载或注册 · 可新增 5 项计划，刷新重置
+Windows 10 / 11 x64　 · 　macOS 14+（Apple 芯片和 Intel）　 · 　免安装版也支持 Linux
+
+[安装说明](desktop/README.md) · [下载源码](https://github.com/catink/mighty-planner/archive/refs/heads/main.zip) · [自己部署](AI-SETUP.md) · [使用许可](LICENSE)
 
 </div>
 
@@ -203,7 +205,8 @@
 | 你想做什么 | 入口 |
 |---|---|
 | 先看看手感 | [在线试用](https://catink.github.io/mighty-planner/) · 浏览器直接打开，刷新重置 |
-| 在自己的电脑上使用 | [本机安装](AI-SETUP.md#single-device) · Windows、macOS、Linux |
+| 直接在电脑上使用 | [Windows 安装包](https://github.com/catink/mighty-planner/releases/download/v2.2.0-desktop/Mighty-Planner-2.2.0-Windows-Setup.exe) · [Mac 安装包](https://github.com/catink/mighty-planner/releases/download/v2.2.0-desktop/Mighty-Planner-2.2.0-macOS-Universal.dmg) · [免安装版](https://github.com/catink/mighty-planner/releases/download/v2.2.0-desktop/Mighty-Planner-2.2.0-Offline.zip) |
+| 想自己编译 | [单机版构建说明](desktop/README.md) |
 | 在一台电脑上模拟两台设备 | [本地双端体验](LOCAL.md) · Node.js 24，两个独立浏览器会话 |
 | 跨设备同步、团队协作、手机后台提醒 | [部署到自己的 Netlify 账号](AI-SETUP.md) · 先核对免费额度，定时提醒按北京时间 |
 | 收到了团队邀请 | [安装与加入指南](CLIENT.md) · 用邀请方的站点即可 |
