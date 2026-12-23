@@ -52,15 +52,22 @@ async function uninstall(){
 }
 async function open(round){
  const port=9520+round
- const child=spawn(app,[],{stdio:'ignore',env:{...process.env,WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-port='+port}})
+ const child=spawn(app,[],{stdio:'ignore',env:{...process.env,WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-port='+port+' --remote-debugging-address=127.0.0.1 --force-renderer-accessibility'}})
  child.on('exit',code=>console.log('App exited',code));child.unref()
  const endpoint='http://127.0.0.1:'+port
  let browser,p
  for(let i=0;i<60&&!browser;i++){
    await sleep(400)
-   try {await fetch(endpoint+'/json/version');browser=await chromium.connectOverCDP(endpoint,{timeout:5000})}catch{}
+   try {
+     const result=await (await fetch(endpoint+'/json/version')).json()
+     if(i<5)console.log('Version',result.Browser)
+     browser=await chromium.connectOverCDP(result.webSocketDebuggerUrl,{timeout:3500})
+   }catch(e){if(i===2||i===10)console.log(e.message,e.cause?.code)}
  }
- if(!browser){console.log(ps("Get-Process | Where-Object { $_.ProcessName -match 'MightyPlanner|msedgewebview2' } | Format-Table Name,Id,MainWindowTitle|Out-String"));throw Error('WebView did not start')}
+ if(!browser){
+ console.log(ps("Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe'\" | Where-Object { $_.CommandLine -match 'MightyPlanner' } | ForEach-Object { [regex]::Matches($_.CommandLine,'--remote-debugging-port=[0-9]+|--type=[a-z-]+|--webview-exe-name=\\S+') | ForEach-Object { $_.Value } }"))
+ console.log(ps("Get-NetTCPConnection -State Listen | Where-Object { $_.LocalPort -eq "+port+" } | Select-Object LocalAddress,LocalPort|Out-String"))
+ console.log(ps("Get-Process | Where-Object { $_.ProcessName -match 'MightyPlanner|msedgewebview2' } | Format-Table Name,Id,MainWindowTitle|Out-String"));throw Error('WebView did not start')}
  try{
    for(let i=0;i<40&&!p;i++){
      p=browser.contexts().flatMap(c=>c.pages()).find(page=>page.url().startsWith('file:'))
