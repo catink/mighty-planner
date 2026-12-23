@@ -31,12 +31,12 @@ if(!runtime() && !existsSync(path.join(process.env['ProgramFiles(x86)'],'Microso
 console.log('WebView2',runtime())
 const label='无敌计划大王.lnk'
 const shortcuts=['DesktopDirectory','Programs'].map(k=>path.join(ps("[Environment]::GetFolderPath('"+k+"')"),label))
-const link=shortcut=>ps("(New-Object -ComObject WScript.Shell).CreateShortcut('"+shortcut+"').TargetPath")
+const link=shortcut=>ps("Copy-Item -LiteralPath '"+shortcut+"' -Destination .\\verify.lnk -Force; $ws=New-Object -ComObject WScript.Shell; $lnk=$ws.CreateShortcut((Resolve-Path .\\verify.lnk).Path); Write-Output $lnk.TargetPath")
 const uninstallKey='HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\MightyPlannerDesktop'
 async function install(){
  run(installer,['/S'])
  assert(existsSync(app))
- for(const s of shortcuts){assert(existsSync(s));assert.equal(link(s).toLowerCase(),app.toLowerCase())}
+ for(const s of shortcuts){assert(existsSync(s));const dest=link(s);console.log('Target:',dest);assert.equal(dest.toLowerCase(),app.toLowerCase())}
  assert.equal(ps("(Get-ItemProperty '"+uninstallKey+"').DisplayVersion"),'2.2.0')
  console.log('PASS install, desktop link, start menu, registry')
 }
@@ -60,7 +60,7 @@ async function open(round){
    await sleep(400)
    try {await fetch(endpoint+'/json/version');browser=await chromium.connectOverCDP(endpoint,{timeout:5000})}catch{}
  }
- if(!browser){console.log(ps("Get-Process MightyPlanner,msedgewebview2 -ErrorAction SilentlyContinue | Format-Table Name,Id,MainWindowTitle|Out-String"));throw Error('WebView did not start')}
+ if(!browser){console.log(ps("Get-Process | Where-Object { $_.ProcessName -match 'MightyPlanner|msedgewebview2' } | Format-Table Name,Id,MainWindowTitle|Out-String"));throw Error('WebView did not start')}
  try{
    for(let i=0;i<40&&!p;i++){
      p=browser.contexts().flatMap(c=>c.pages()).find(page=>page.url().startsWith('file:'))
@@ -69,7 +69,7 @@ async function open(round){
    assert(p,'No app document')
    assert.equal(fileURLToPath(p.url()).toLowerCase(),path.join(home,'MightyPlanner','index.html').toLowerCase())
    p.setDefaultTimeout(8000)
-   await p.locator('.day').waitFor()
+   console.log(await p.title(),(await p.locator('body').innerText()).slice(0,90));await p.locator('.day').waitFor()
    const title=ps("[Console]::OutputEncoding=[Text.Encoding]::UTF8; (Get-Process MightyPlanner).MainWindowTitle")
    console.log('PASS native process',title,await p.title())
    assert.match(title,/无敌计划大王/)
