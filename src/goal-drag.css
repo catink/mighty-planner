@@ -36,3 +36,82 @@
   padding: 6px 12px;
   box-shadow: 0 4px 16px #263b8e30;
 }
+
+/* Cover only the phone dock while dragging; the list must not shift under a finger. */
+.dateDropBar {
+  position: fixed;
+  z-index: 32;
+  inset: auto 0 0;
+  background: white;
+  padding: 0 var(--safe-r) var(--safe-b) var(--safe-l);
+  box-shadow: 0 -5px 22px #22355818;
+  border-top: 1px solid #dae3fc;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.dateDropDays {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) 44px;
+  align-items: stretch;
+  height: var(--dock);
+  padding: 4px 6px;
+  gap: 3px;
+}
+.dateDropDays button {
+  height: 100%;
+  min-height: 44px;
+  transition: none;
+  padding: 0;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 12px;
+  color: #3556b2;
+  background: #eff4ff;
+  border-radius: 11px;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.dateDropDays b {
+  font-size: 15px;
+}
+.dateDropDays button:disabled {
+  background: #f3f5f8;
+  color: #758096;
+  opacity: 1;
+}
+.dateDropDays button:last-child {
+  background: transparent;
+  color: #626e85;
+}
+.dateDropDays button[data-dropping] {
+  background: #365fe7;
+  color: white;
+  box-shadow: 0 3px 12px #315ae544;
+}
+.dateDropDays button > * {
+  pointer-events: none;
+}
+.dateDropCaption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 15px 6px;
+  font-size: 14px;
+}
+.dateDropCaption strong {
+  white-space: nowrap;
+}
+.dateDropCaption span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--secondary);
+}
+.phoneMoveTip,
+.app:has(.mobileDock) .desktopMoveTip {
+  display: none;
+}
+.app:has(.mobileDock) .phoneMoveTip {
+  display: inline;
+}

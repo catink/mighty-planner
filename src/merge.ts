@@ -1,5 +1,5 @@
 import { when } from './format'
-import { addDays, reconcile, validData } from './model'
+import { addDays, reconcile, samePlanPeriod, validData } from './model'
 import type { Data, Focus, Habit, List, Task } from './types'
 
 type Result = { data: Data; conflicts: string[] }
@@ -159,7 +159,6 @@ function taskFields(b: Task, l: Task, r: Task, report: Report) {
   field('starred', '重要标记')
   field('duration', '预计时长')
   field('deadline', '截止日期')
-  field('remind', '提醒')
   field('nextId', '下次重复计划')
   field('created', '创建时间')
   task.tags = members(b.tags, l.tags, r.tags)
@@ -168,9 +167,21 @@ function taskFields(b: Task, l: Task, r: Task, report: Report) {
   // must not, for example, attach a specific hour to an inbox or yearly item.
   const schedule = ['span', 'date', 'end', 'repeat', 'anchor', 'slot', 'time'] as const
   const changed = (t: Task) => schedule.some((k) => t[k] !== b[k])
-  if (l.span !== r.span && changed(l) && changed(r))
+  // Never pair a new date on one device with a reminder chosen for another
+  // date on the other device. Resolve the schedule and alarm together.
+  const alarmConflict =
+    l.remind !== r.remind &&
+    !samePlanPeriod(l, r) &&
+    ((!samePlanPeriod(b, l) && r.remind !== b.remind) ||
+      (!samePlanPeriod(b, r) && l.remind !== b.remind))
+  if (alarmConflict) {
+    const describe = (t: Task) =>
+      when(t) + (t.remind ? ' · 提醒 ' + t.remind.replace('T', ' ') : ' · 无提醒')
+    issue('改期与提醒\n本机 · ' + describe(l) + '\n云端 · ' + describe(r))
+  } else if (l.span !== r.span && changed(l) && changed(r))
     issue('计划周期与时间' + '\n本机 · ' + when(l) + '\n云端 · ' + when(r))
   else {
+    field('remind', '提醒')
     field('span', '周期')
     field('date', '日期')
     field('end', '结束日期')

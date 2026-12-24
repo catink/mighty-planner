@@ -11,8 +11,8 @@ for key in CFBundleName CFBundleDisplayName; do
   plutil -replace "$key" -string '无敌计划大王（单机版）' "$root/Info.plist"
 done
 plutil -replace CFBundleIdentifier -string 'io.github.catink.mightyplanner.offline' "$root/Info.plist"
-plutil -replace CFBundleShortVersionString -string "2.2.0" "$root/Info.plist"
-plutil -replace CFBundleVersion -string '10' "$root/Info.plist"
+plutil -replace CFBundleShortVersionString -string "2.2.1" "$root/Info.plist"
+plutil -replace CFBundleVersion -string '11' "$root/Info.plist"
 plutil -insert CFBundleIconFile -string Icon.icns "$root/Info.plist"
 cp -X Icon.icns LICENSE THIRD_PARTY_NOTICES.txt "$root/Resources/"
 node --input-type=module - "$root/Resources/index.html" <<'JS'

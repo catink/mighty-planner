@@ -19,12 +19,13 @@ import {
   Tags,
   ChevronRight,
 } from 'lucide-react'
-import { bounds, descendants, newTask, periodLabel, slotFor, today } from './model'
+import { bounds, descendants, newTask, periodLabel, samePlanPeriod, slotFor, today } from './model'
 import type { Task, Span, Slot, Data, Repeat } from './types'
 import { levels, spans, slots, urgency, repeats, when, short, colors, clashes } from './format'
 import { beijingDay, reminderMillis } from './beijing'
 import { ListPicker } from './ListPicker'
 import './reminder-editor.css'
+import { ChildPicker, type ChildPeriod } from './ChildPeriod'
 
 export function Dialog({
   children,
@@ -229,6 +230,7 @@ type Panel = 'schedule' | 'alarm' | 'more'
 
 export function Editor({
   task,
+  openReminder = false,
   data,
   close,
   persist,
@@ -236,18 +238,26 @@ export function Editor({
   focus,
 }: {
   task: Task
+  openReminder?: boolean
   data: Data
   close: () => void
   persist: (t: Task, children: Task[], open?: Task) => void
   remove: () => void
   focus: (t: Task) => void
 }) {
-  const [t, set] = useState(task),
+  // Board drops can open the editor with a proposed date already applied.
+  // Keep the reminder tied to the period in which it was chosen until save.
+  const original = data.tasks.find((x) => x.id === task.id)
+  const [alarmPeriod, setAlarmPeriod] = useState(original ?? task)
+  const [draft, set] = useState(task),
     [tags, setTags] = useState(task.tags.join(' ')),
     [sub, setSub] = useState(''),
+    [choice, choose] = useState<ChildPeriod>(),
     [err, error] = useState('')
   const form = useRef<HTMLFormElement>(null)
-  const [panel, show] = useState<Panel | null>(null)
+  const cleared = !!draft.remind && !samePlanPeriod(alarmPeriod, draft)
+  const t = cleared ? { ...draft, remind: '' } : draft
+  const [panel, show] = useState<Panel | null>(openReminder ? 'alarm' : null)
   const toggle = (next: Panel) => show(panel === next ? null : next)
   function invalid(message: string, group: Panel | null) {
     show(group)
@@ -255,9 +265,11 @@ export function Editor({
   }
   const setT = (p: Partial<Task>) => {
     error('')
+    if ((p.span && p.span !== t.span) || (p.date !== undefined && p.date !== t.date)) choose(undefined)
+    if (p.remind !== undefined) setAlarmPeriod(draft)
     set((x) => ({ ...x, ...p }))
   }
-  const exists = data.tasks.some((x) => x.id === t.id)
+  const exists = !!original
   const children = data.tasks.filter((x) => !x.deleted && x.parent === t.id)
   const exclude = new Set([t.id, ...descendants(data.tasks, t.id).map((x) => x.id)])
   const parents = data.tasks.filter((x) => !x.deleted && !exclude.has(x.id) && x.repeat === 'none')
@@ -272,7 +284,13 @@ export function Editor({
       ...(span !== 'day' ? { slot: 'any', time: '', repeat: 'none' } : {}),
     })
   }
-  const target = levels[{ year: 3, quarter: 2, month: 1, week: 0, day: 0, range: 0, inbox: 0 }[t.span]]
+  const target =
+    t.span === 'week'
+      ? choice
+      : {
+          span: levels[{ year: 3, quarter: 2, month: 1, day: 0, range: 0, inbox: 0 }[t.span]],
+          date: t.date || today(),
+        }
   function submit(open?: Task, action?: 'copy' | 'focus') {
     if (!t.title.trim()) {
       form.current?.querySelector<HTMLTextAreaElement>('.titleInput')?.focus()
@@ -291,7 +309,7 @@ export function Editor({
       return invalid('日期年份请限定在 0001 到 9999 之间', badYear(t.remind) ? 'alarm' : 'schedule')
     if ((t.span !== 'inbox' && !t.date) || (t.span === 'range' && (!t.end || t.end < t.date)))
       return invalid('请选择有效的计划日期区间', 'schedule')
-    if (t.remind && t.remind !== task.remind) {
+    if (t.remind && (t.remind !== task.remind || !samePlanPeriod(original ?? task, t))) {
       const at = reminderMillis(t.remind)
       if (!Number.isFinite(at)) return invalid('请选择有效的提醒日期和时间（北京时间）', 'alarm')
       if (at <= Date.now()) return invalid('提醒时间需要晚于现在', 'alarm')
@@ -305,13 +323,13 @@ export function Editor({
           : [...new Set(tags.split(/[，,;；#\s]+/).filter(Boolean))],
       anchor: t.date !== task.date || t.repeat !== task.repeat ? '' : task.anchor,
     }
+    if (sub.trim() && !target) return invalid('请选择周任务或日任务', 'more')
+    if (sub.trim() && !target?.date) return invalid('请选择日任务的日期', 'more')
     const next = sub
       .split('\n')
       .map((x) => x.trim())
       .filter(Boolean)
-      .map((title) =>
-        newTask({ title, list: t.list, parent: t.id, span: target, date: t.date || today() }),
-      )
+      .map((title) => newTask({ title, list: t.list, parent: t.id, ...target }))
     if (action === 'copy')
       open = newTask({
         ...ready,
@@ -395,7 +413,7 @@ export function Editor({
         <div className="editBody">
           <div className="planText planTitle" data-text={t.title}>
             <textarea
-              autoFocus={!exists || !window.matchMedia('(pointer: coarse)').matches}
+              autoFocus={!openReminder && (!exists || !window.matchMedia('(pointer: coarse)').matches)}
               required
               className="titleInput"
               aria-label="计划名称"
@@ -453,6 +471,16 @@ export function Editor({
               更多
             </button>
           </div>
+          {cleared && (
+            <div className="reminder-change" role="status">
+              <span>已改期，保存后将取消原提醒。</span>
+              {panel !== 'alarm' && (
+                <button type="button" onClick={() => show('alarm')}>
+                  重设提醒
+                </button>
+              )}
+            </div>
+          )}
           <div hidden={panel !== 'schedule'} id="edit-schedule" data-panel="schedule">
             <div className="segments editLevels">
               {[...levels, 'inbox' as const].map((s) => (
@@ -700,12 +728,26 @@ export function Editor({
                     <ChevronRight />
                   </button>
                 ))}
+                {t.span === 'week' && t.date && (
+                  <ChildPicker
+                    date={t.date}
+                    value={choice}
+                    choose={(v) => {
+                      choose(v)
+                      error('')
+                    }}
+                  />
+                )}
                 <div className="line">
                   <Plus />
                   <textarea
                     aria-label="添加子计划"
                     rows={1}
-                    placeholder={'添加子计划，每行一项，默认加入' + spans[target] + '计划'}
+                    placeholder={
+                      t.span === 'week'
+                        ? '每行一项，共用上面的安排'
+                        : '添加子计划，每行一项，默认加入' + spans[target!.span] + '计划'
+                    }
                     value={sub}
                     onChange={(e) => setSub(e.target.value)}
                   />

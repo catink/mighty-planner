@@ -366,3 +366,21 @@ export class PlanSync {
     }
   }
 }
+
+export async function fetchAnnual(year: number) {
+  const body = JSON.stringify({ annual: { year, consent: true } })
+  return bridge
+    ? JSON.parse(await native('cloudFetch', body))
+    : await (
+        await fetch('/api/plan', {
+          method: 'POST',
+          credentials: 'same-origin',
+          mode: 'same-origin',
+          cache: 'no-store',
+          redirect: 'error',
+          headers: { 'Content-Type': 'application/json', 'X-Shixu-Client': 'planner' },
+          body,
+          signal: AbortSignal.timeout(23000),
+        })
+      ).json()
+}

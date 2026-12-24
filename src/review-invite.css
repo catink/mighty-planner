@@ -1,0 +1,71 @@
+.reviewInvite {
+  --invite: #6542b8;
+  --invite-light: #f2edff;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 10px var(--pad);
+  background: linear-gradient(110deg, var(--invite-light), #fff);
+  border-bottom: 1px solid var(--hair);
+}
+.reviewInviteTitle,
+.reviewInviteActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.reviewInviteTitle {
+  color: var(--invite);
+  font-size: 14px;
+}
+.reviewInviteTitle svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.reviewInviteActions {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.reviewInviteActions button {
+  color: var(--secondary);
+  background: transparent;
+  padding: 0 8px;
+  font-size: 12px;
+  min-height: 34px;
+  white-space: nowrap;
+  border-radius: 9px;
+}
+.reviewInviteActions button:hover {
+  background: var(--invite-light);
+  color: var(--invite);
+}
+.reviewInviteActions .reviewInviteChoice {
+  color: var(--invite);
+  background: var(--invite-light);
+  font-weight: 600;
+  padding: 0 12px;
+}
+.reviewInviteActions .reviewInviteChoice:first-child {
+  color: white;
+  background: var(--invite);
+}
+.reviewInviteActions .reviewInviteChoice:first-child:hover {
+  filter: brightness(0.92);
+}
+@media (max-width: 820px) {
+  .reviewInvite {
+    padding: 9px var(--pad) 6px;
+  }
+  .reviewInviteActions {
+    gap: 2px;
+  }
+  .reviewInviteActions button,
+  .reviewInviteActions .reviewInviteChoice {
+    padding: 0 6px;
+    min-height: 38px;
+  }
+}

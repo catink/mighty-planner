@@ -10,7 +10,7 @@ ManifestSupportedOS all
 !include "x64.nsh"
 
 !define APP "无敌计划大王"
-!define VERSION "2.2.0"
+!define VERSION "2.2.1"
 !define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\MightyPlannerDesktop"
 !define HOME "$LOCALAPPDATA\Programs\MightyPlanner"
 !define PROGRAM "MightyPlanner.exe"

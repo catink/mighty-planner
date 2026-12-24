@@ -146,6 +146,10 @@ try {
     ['周目标', '日目标', 'day'],
   ]) {
     await $('.task').filter({ hasText: root }).locator('[title=拆分子计划]').click()
+    if (span === 'day') {
+      await $('.childTypes button').last().click()
+      await $('.childDays button').first().click()
+    }
     await $('.titleInput').fill(name)
     await btn('创建计划').click()
     await p.waitForTimeout(80)
@@ -200,10 +204,10 @@ try {
   await $('.habitDay').last().click()
   assert.equal((await data()).habits[0].days.length, 1)
   await nav('统计复盘')
-  await $('.review textarea').fill('复盘记录')
-  await $('.review .primary').click()
-  await p.waitForTimeout(100)
-  assert(Object.values((await data()).reviews).includes('复盘记录'))
+  assert.equal(await $('.review textarea').count(),0)
+  await $('.review .segments').getByText('年',{exact:true}).click()
+  await $('.yearFeature').waitFor()
+  assert.equal(await $('.yearFeature canvas').count(),0)
   await nav('专注计时')
   await btn('5 分钟').click()
   await btn('开始专注').click()

@@ -1,7 +1,7 @@
 import { hosted, personalSite } from './device'
 import { AppUpdate } from './AppUpdate'
 import { PushSettings } from './PushSettings'
-import { useState, useEffect, useRef } from 'react'
+import { useState, useRef } from 'react'
 import {
   ChevronLeft,
   ChevronRight,
@@ -23,6 +23,7 @@ import { bridge, native, download, decode, calendar } from './io'
 import type { Data, Habit, Span } from './types'
 import { range, dayOf, timeText, levels, spans, short } from './format'
 import { Dialog } from './Editor'
+import { YearFeature } from './YearFilm'
 
 export type Commit = (data: Data, msg?: string) => void
 export function Habits({
@@ -199,9 +200,21 @@ export function FocusPanel({
     </section>
   )
 }
-export function Review({ data, commit }: { data: Data; commit: Commit }) {
-  const [span, scope] = useState<Span>('week'),
-    [date, set] = useState(today())
+export function Review({
+  data,
+  initialPeriod,
+  commit,
+  demo,
+  cloud,
+}: {
+  data: Data
+  commit: Commit
+  demo: boolean
+  cloud: boolean
+  initialPeriod?: { span: 'year'; date: string }
+}) {
+  const [span, scope] = useState<Span>(initialPeriod?.span ?? 'week'),
+    [date, set] = useState(initialPeriod?.date ?? today())
   const [a, b] = bounds(span, date),
     key = span + '-' + a
   const inside = (n: number) => {
@@ -220,12 +233,9 @@ export function Review({ data, commit }: { data: Data; commit: Commit }) {
         ? addDays(date, n * (span === 'week' ? 7 : 1))
         : addMonths(a, n * (span === 'year' ? 12 : span === 'quarter' ? 3 : 1)),
     )
-  const [note, write] = useState(data.reviews[key] || '')
-  useEffect(() => write(data.reviews[key] || ''), [key, data.reviews])
-  function store() {
-    if (note !== (data.reviews[key] || ''))
-      commit({ ...data, reviews: { ...data.reviews, [key]: note } }, '已保存复盘')
-  }
+  const note = data.reviews[key]
+  const latest = useRef({ data, commit })
+  latest.current = { data, commit }
   return (
     <div className="review">
       <div className="line">
@@ -245,6 +255,19 @@ export function Review({ data, commit }: { data: Data; commit: Commit }) {
           ))}
         </div>
       </div>
+      {span === 'year' && (
+        <YearFeature
+          key={a}
+          data={data}
+          year={Number(date.slice(0, 4))}
+          cloud={cloud}
+          demo={demo}
+          onSave={(name, text) => {
+            const { data: current, commit: save } = latest.current
+            save({ ...current, reviews: { ...current.reviews, [name]: text } })
+          }}
+        />
+      )}
       <div className="stats">
         <div>
           计划达成
@@ -281,17 +304,12 @@ export function Review({ data, commit }: { data: Data; commit: Commit }) {
         )
       })}
       <p>达成率按安排在本期的计划统计。实际完成数按勾选时间统计，只计算最底层的任务。</p>
-      <h3>本期复盘</h3>
-      <textarea
-        rows={5}
-        value={note}
-        onChange={(e) => write(e.target.value)}
-        onBlur={store}
-        placeholder="完成了什么？遇到了哪些困难？下一步如何安排？"
-      />
-      <button className="primary" disabled={note === (data.reviews[key] || '')} onClick={store}>
-        保存复盘
-      </button>
+      {note?.trim() && (
+        <section>
+          <h3>历史复盘</h3>
+          <p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{note}</p>
+        </section>
+      )}
       {finished.length > 0 && <h3>完成记录</h3>}
       {finished.map((t) => (
         <div className="line rate" key={t.id}>
@@ -416,7 +434,9 @@ export function Settings({
         <p>
           按 ⌘ K 搜索，按 ⌘ N
           新建。点快速添加右侧的「清单」选择归属。粘贴多行可批量添加，单行输入支持“下周五下午三点 开会
-          45分钟 #项目 !高”。点击时段标题单独查看。电脑上拖到空白日期格可以改期。
+          45分钟 #项目 !高”。点击时段标题单独查看。
+          <span className="desktopMoveTip">电脑上拖到空白日期格可以改期。</span>
+          <span className="phoneMoveTip">长按未完成的日任务标题，拖到底部日期，或松手后点选日期。</span>
         </p>
         <p>打开计划，直接改名称，按回车保存。点日期调整时间，点铃铛设置提醒。在「更多」里可选上级。</p>
         <p>

@@ -32,8 +32,8 @@ bash desktop/mac.sh
 node desktop/finder.mjs
 python3 -m venv build/dmg-env
 build/dmg-env/bin/pip install dmgbuild==2.0.0
-build/dmg-env/bin/dmgbuild -s desktop/dmg.py '无敌计划大王' build/Mighty-Planner-2.2.0-macOS-Universal.dmg
-hdiutil verify build/Mighty-Planner-2.2.0-macOS-Universal.dmg
+build/dmg-env/bin/dmgbuild -s desktop/dmg.py '无敌计划大王' build/Mighty-Planner-2.2.1-macOS-Universal.dmg
+hdiutil verify build/Mighty-Planner-2.2.1-macOS-Universal.dmg
 ```
 
 单机应用使用独立的 bundle ID，数据保存在 `~/Library/Application Support/PlannerKitData/offline/`。

@@ -1,3 +1,4 @@
+import { annual } from './annual.mjs'
 import { pushSettings } from './push.mjs'
 import { operate } from './team-ops.mjs'
 import { randomBytes, createHash, timingSafeEqual, randomInt } from 'node:crypto'
@@ -212,6 +213,23 @@ export function makeHandler(store, ownerHash, validData) {
     }
     if (endpoint === '/api/session') return json({ ok: true, user })
     if (body.user && user !== body.user) return json({ error: 'ACCOUNT_CHANGED' }, 403)
+    if (endpoint === '/api/plan' && Object.hasOwn(body, 'annual')) {
+      try {
+        const result = await annual(store, planKey, body.annual, now)
+        const status = {
+          FORBIDDEN: 403,
+          AI_DISABLED: 503,
+          AI_FAILED: 502,
+          AI_LIMIT: 429,
+          AI_BUSY: 409,
+          NOT_READY: 400,
+          NO_DATA: 404,
+        }
+        return json(result, result.error ? status[result.error] : 200)
+      } catch {
+        return json({ error: 'AI_FAILED' }, 503)
+      }
+    }
     if (!Number.isSafeInteger(body.rev) || body.rev < -1) return json({ error: 'BAD_REQUEST' }, 400)
     // Keep unchanged polls small and conditional writes race-safe.
     const meta = await store.getMetadata(planKey, { consistency: 'strong' })

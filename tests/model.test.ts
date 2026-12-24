@@ -5,6 +5,7 @@ import {
   addDays,
   addMonths,
   bounds,
+  samePlanPeriod,
   descendants,
   inPeriod,
   iso,
@@ -361,4 +362,17 @@ test('今天、明早、今晚等口语及普通标题保持', () => {
   for (const title of ['C#开发', '校对 https://example.org/#part', '申请明年的经费']) {
     assert.deepEqual(parseQuick(title), { title })
   }
+})
+
+test('改期按计划实际覆盖日期判断，周内换锚点、改标题或调整时段不算换日期', () => {
+  const t = newTask({ title: '改期', date: '2026-12-21', slot: 'morning', remind: '2026-12-20T19:00' })
+  const sameDay = { ...t, title: '改名', slot: 'afternoon' as const }
+  assert.ok(samePlanPeriod(t, sameDay))
+  assert.ok(!samePlanPeriod(t, { ...t, date: '2026-12-22' }))
+  assert.ok(!samePlanPeriod(t, { ...t, span: 'inbox', date: '' }))
+  const week = { ...t, span: 'week' as const }
+  assert.ok(samePlanPeriod(week, { ...week, date: '2026-12-27' }))
+  assert.ok(!samePlanPeriod(week, { ...week, date: '2026-12-28' }))
+  const range = { ...t, span: 'range' as const, end: '2026-12-23' }
+  assert.ok(!samePlanPeriod(range, { ...range, end: '2026-12-24' }))
 })

@@ -525,3 +525,31 @@
     display: inline;
   }
 }
+
+/* Keep branches readable on phones even for many levels in one week. */
+.goalChildren .goalChildren .goalChildren {
+  margin-left: 0;
+  padding-left: 6px;
+}
+.goalChildren .goalChildren .goalChildren .goalChildren {
+  padding-left: 0;
+  border: 0;
+}
+.goalChildren .goalChildren .goalChildren .goalChild:before {
+  display: none;
+}
+.peerGoal .goalTools {
+  flex-wrap: wrap;
+}
+@media (max-width: 820px), (pointer: coarse) and (max-width: 1024px) and (max-height: 540px) {
+  .peerGoal {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr);
+    gap: 0 7px;
+    padding-block: 4px;
+  }
+  .peerGoal .goalTools {
+    grid-column: 2;
+    justify-content: flex-end;
+  }
+}

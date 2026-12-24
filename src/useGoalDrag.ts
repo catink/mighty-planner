@@ -1,7 +1,10 @@
-import { useEffect, useEffectEvent } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
+import type { DateTray } from './DateDropBar'
 import './goal-drag.css'
 
 type Options = {
+  dateTask: (id: string) => DateTray | null
+  reschedule: (id: string, date: string) => void
   enabled: boolean
   canAttach: (childId: string, parentId: string) => boolean
   attach: (childId: string, parentId: string) => void
@@ -12,7 +15,16 @@ const slop = 7
 
 // Desktop uses the planner's existing HTML drag. Touch only claims a gesture
 // after a hold on the title, leaving quick swipes and ordinary taps native.
-export function useGoalDrag({ enabled, canAttach, attach }: Options) {
+export function useGoalDrag({ enabled, canAttach, attach, dateTask, reschedule }: Options) {
+  const [tray, setTray] = useState<DateTray | null>(null)
+  const available = useEffectEvent(dateTask)
+  const move = useEffectEvent(reschedule)
+  const close = () => setTray(null)
+  function choose(date: string) {
+    close()
+    if (tray && enabled && date !== tray.date && dateTask(tray.id)?.date === tray.date)
+      reschedule(tray.id, date)
+  }
   const accepts = useEffectEvent(canAttach)
   const commit = useEffectEvent(attach)
 
@@ -28,12 +40,20 @@ export function useGoalDrag({ enabled, canAttach, attach }: Options) {
     let pending: { timer: number; x: number; y: number } | undefined
     let drag: { source: HTMLElement; id: string; touch: boolean } | undefined
     let hovered: HTMLElement | null = null
+    let dates: DateTray | null = null
+    let from: { x: number; y: number } | null = null
+    let dateHover: HTMLElement | null = null
     let frame = 0
     let suppressClickUntil = 0
 
     function end() {
       window.clearTimeout(pending?.timer)
       pending = undefined
+      setTray(null)
+      dates = null
+      from = null
+      dateHover?.removeAttribute('data-dropping')
+      dateHover = null
       if (!drag) return
       cancelAnimationFrame(frame)
       if (drag.touch) suppressClickUntil = performance.now() + 400
@@ -53,12 +73,22 @@ export function useGoalDrag({ enabled, canAttach, attach }: Options) {
         if (!valid.has(goal)) valid.set(goal, goal !== id && accepts(id, goal))
         if (valid.get(goal)) target.dataset.dragGoal = 'ready'
       }
-      if (touch && !app.querySelector('[data-drag-goal]')) return
+      if (touch && app.querySelector('.mobileDock')?.getBoundingClientRect().height) {
+        dates = available(id)
+        if (dates) setTray(dates)
+      }
+      if (touch && !dates && !app.querySelector('[data-drag-goal]')) return
       source.dataset.dragSource = ''
       drag = { source, id, touch }
     }
 
     function highlight(target: HTMLElement | null, x: number, y: number) {
+      const date = target?.dataset.dropDate ? target : null
+      if (dateHover !== date) {
+        dateHover?.removeAttribute('data-dropping')
+        date?.setAttribute('data-dropping', '')
+        dateHover = date
+      }
       const next = target?.dataset.dragGoal ? target : null
       if (hovered !== next) {
         if (hovered) hovered.dataset.dragGoal = 'ready'
@@ -66,22 +96,45 @@ export function useGoalDrag({ enabled, canAttach, attach }: Options) {
         hovered = next
       }
       if (!next && !drag?.touch) return hint.remove()
-      const copy = next ? '松开即可关联' : '拖到高亮的上级计划'
+      const copy = date
+        ? '松开移到' +
+          date.querySelector('b')?.textContent +
+          ' ' +
+          date.querySelector('span')?.textContent
+        : next
+          ? '松开即可关联'
+          : dates
+            ? app.querySelector('[data-drag-goal]')
+              ? '拖到日期或上级目标'
+              : '拖到底部日期，或松手点选'
+            : '拖到高亮的上级计划'
       if (hint.textContent !== copy) hint.textContent = copy
       if (!hint.isConnected) document.body.append(hint)
-      hint.style.left = Math.max(78, Math.min(innerWidth - 78, x)) + 'px'
+      hint.style.left = Math.max(104, Math.min(innerWidth - 104, x)) + 'px'
       hint.style.top = (y < 76 ? y + 38 : y - 70) + 'px'
     }
     function goalAt(el: EventTarget | null) {
+      if (dates && el instanceof Element && el.closest('.dateDropBar'))
+        return el.closest<HTMLElement>('button[data-drop-date]:enabled')
       return el instanceof Element ? el.closest<HTMLElement>('.app [data-goal-id]') : null
     }
     function release(target: HTMLElement | null) {
       const child = drag?.id
+      const date = target?.dataset.dropDate
+      const original = drag?.source.isConnected ? dates : null
       const goal = target?.dataset.goalId
       const valid = drag?.source.isConnected && target?.dataset.dragGoal
       end()
       // Sync or another edit could have changed eligibility mid-gesture.
-      if (valid && child && goal && accepts(child, goal)) commit(child, goal)
+      if (
+        child &&
+        original &&
+        date &&
+        date !== original.date &&
+        available(child)?.date === original.date
+      )
+        move(child, date)
+      else if (valid && child && goal && accepts(child, goal)) commit(child, goal)
     }
 
     // Keep scrolling while the finger stays still at the viewport edge.
@@ -89,6 +142,7 @@ export function useGoalDrag({ enabled, canAttach, attach }: Options) {
       cancelAnimationFrame(frame)
       if (!drag) return
       const el = document.elementFromPoint(x, y)
+      if (el?.closest('.dateDropBar')) return
       const pane =
         el?.closest<HTMLElement>('main, .rail') || drag.source.closest<HTMLElement>('main, .rail')
       const scroll =
@@ -165,6 +219,8 @@ export function useGoalDrag({ enabled, canAttach, attach }: Options) {
     app.addEventListener(
       'touchstart',
       (e) => {
+        if (e.touches.length === 1 && e.target instanceof Element && e.target.closest('.dateDropBar'))
+          return
         end()
         suppressClickUntil = 0
         if (e.touches.length !== 1 || !(e.target instanceof Element)) return
@@ -178,7 +234,10 @@ export function useGoalDrag({ enabled, canAttach, attach }: Options) {
           timer: window.setTimeout(() => {
             pending = undefined
             begin(source, true)
-            if (drag) highlight(null, x, y)
+            if (drag) {
+              from = { x, y }
+              highlight(null, x, y)
+            }
           }, holdMs),
         }
       },
@@ -192,6 +251,7 @@ export function useGoalDrag({ enabled, canAttach, attach }: Options) {
         const { clientX: x, clientY: y } = e.touches[0]
         if (pending && Math.hypot(x - pending.x, y - pending.y) > slop) end()
         if (!drag?.touch) return
+        if (from && Math.hypot(x - from.x, y - from.y) > slop) from = null
         if (!e.cancelable) return end()
         e.preventDefault()
         highlight(goalAt(document.elementFromPoint(x, y)), x, y)
@@ -202,9 +262,16 @@ export function useGoalDrag({ enabled, canAttach, attach }: Options) {
     app.addEventListener(
       'touchend',
       (e) => {
+        if (!drag?.touch && e.target instanceof Element && e.target.closest('.dateDropBar')) return
         if (!drag?.touch || !e.changedTouches.length) return end()
         e.preventDefault()
         const { clientX, clientY } = e.changedTouches[0]
+        if (dates && from && Math.hypot(clientX - from.x, clientY - from.y) <= slop) {
+          const picker = { ...dates, picking: true }
+          end()
+          setTray(picker)
+          return
+        }
         release(goalAt(document.elementFromPoint(clientX, clientY)))
       },
       { ...capture, passive: false },
@@ -240,10 +307,12 @@ export function useGoalDrag({ enabled, canAttach, attach }: Options) {
       capture,
     )
     document.addEventListener('visibilitychange', end, capture)
+    window.addEventListener('orientationchange', end, { signal: controller.signal })
     window.addEventListener('blur', end, { signal: controller.signal })
     return () => {
       controller.abort()
       end()
     }
   }, [enabled])
+  return { tray, choose, close }
 }

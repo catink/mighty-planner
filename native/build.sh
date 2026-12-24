@@ -34,8 +34,8 @@ cp -X native/Info.plist "$contents/Info.plist"
 plutil -replace CFBundleIdentifier -string "$identifier" "$contents/Info.plist"
 if [[ -n "${VITE_SHIXU_HOST:-}" && "$identifier" == local.shixu.planner ]]; then
   plutil -insert ShixuHost -string "$VITE_SHIXU_HOST" "$contents/Info.plist"
-  plutil -replace CFBundleShortVersionString -string "2.2.0" "$contents/Info.plist"
-  plutil -replace CFBundleVersion -string "9" "$contents/Info.plist"
+  plutil -replace CFBundleShortVersionString -string "2.2.1" "$contents/Info.plist"
+  plutil -replace CFBundleVersion -string "10" "$contents/Info.plist"
 fi
 if [[ "$identifier" == local.shixu.planner ]]; then
   node icon.mjs

@@ -1,3 +1,4 @@
+import { peerRows } from './hierarchy'
 import { useState, type ReactNode } from 'react'
 import { CalendarDays, CalendarRange, ChevronDown, ChevronRight, Plus } from 'lucide-react'
 import { md, range } from './format'
@@ -94,7 +95,7 @@ function MonthWeeks({ p, first, last }: { p: PlannerProps; first: string; last: 
                   <Plus />
                 </button>
               </div>
-              {tasks.map((t) => p.row(t))}
+              {peerRows(tasks).map(({ task, depth }) => p.row(task, false, depth))}
             </div>
           )
         })}
@@ -203,7 +204,7 @@ function QuarterPage({ p, goals }: Props) {
                   </small>
                 </div>
               )}
-              {targets.map((t) => p.row(t))}
+              {peerRows(targets).map(({ task, depth }) => p.row(task, false, depth))}
               {hasPlans && (
                 <details className="quarterAgenda">
                   <summary>
@@ -211,8 +212,8 @@ function QuarterPage({ p, goals }: Props) {
                     {days.length > 0 && <span>日计划 {days.length}</span>}
                     <ChevronDown />
                   </summary>
-                  {weeks.map((t) => p.row(t))}
-                  {days.map((t) => p.row(t))}
+                  {peerRows(weeks).map(({ task, depth }) => p.row(task, false, depth))}
+                  {peerRows(days).map(({ task, depth }) => p.row(task, false, depth))}
                 </details>
               )}
             </section>

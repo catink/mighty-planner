@@ -16,14 +16,14 @@
     "vite-plugin-singlefile": "^2.3.4"
   },
   "name": "wudi-jihua-dawang",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "test": "tsx --test tests/*.test.ts",
     "mac": "npm run build && bash native/build.sh",
-    "check": "npm run build && npm test && node tests/ui.mjs && node tests/mobile-lists.mjs && node tests/quick-list.mjs && node tests/hierarchy.mjs && node tests/hierarchy-touch.mjs",
+    "check": "npm run build && npm test && node tests/ui.mjs && node tests/mobile-lists.mjs && node tests/quick-list.mjs && node tests/hierarchy.mjs && node tests/same-level.mjs && node tests/child-period.mjs && node tests/hierarchy-touch.mjs && node tests/date-touch.mjs && node tests/reschedule.mjs",
     "native-test": "npm run mac && bash native/tests/run.sh && bash native/tests/interface.sh",
     "web": "npm run build && node prepare-cloud.mjs"
   },

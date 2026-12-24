@@ -254,7 +254,15 @@ final class PlannerApp: NSObject, NSApplicationDelegate, WKNavigationDelegate, W
             case "export":
                 guard let file = payload as? [String: String], let name = file["name"],
                       let text = file["text"] else { throw PlannerError("导出内容格式有误。") }
-                export(name: name, text: text, reply: reply)
+                export(name: name, bytes: Data(text.utf8), reply: reply)
+            case "exportMovie":
+                guard let file = payload as? [String: String], let name = file["name"],
+                      ["mp4", "webm"].contains((name as NSString).pathExtension),
+                      let raw = file["raw"], raw.utf8.count < 48_000_000,
+                      let bytes = Data(base64Encoded: raw), !bytes.isEmpty else {
+                    throw PlannerError("视频格式或大小不受支持。")
+                }
+                export(name: name, bytes: bytes, reply: reply)
             case "import":
                 let panel = NSOpenPanel()
                 panel.allowedContentTypes = [.json]
@@ -275,7 +283,7 @@ final class PlannerApp: NSObject, NSApplicationDelegate, WKNavigationDelegate, W
         } catch { reply(nil, error.localizedDescription) }
     }
 
-    private func export(name: String, text: String, reply: @escaping Reply) {
+    private func export(name: String, bytes: Data, reply: @escaping Reply) {
         let panel = NSSavePanel()
         panel.nameFieldStringValue = (name as NSString).lastPathComponent
         panel.canCreateDirectories = true
@@ -287,7 +295,7 @@ final class PlannerApp: NSObject, NSApplicationDelegate, WKNavigationDelegate, W
                 reply(nil, "请选择另一个导出文件，避免覆盖计划数据。")
                 return
             }
-            do { try text.write(to: url, atomically: true, encoding: .utf8); reply("ok", nil) }
+            do { try bytes.write(to: url, options: .atomic); reply("ok", nil) }
             catch { reply(nil, error.localizedDescription) }
         }
     }

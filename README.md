@@ -2,7 +2,7 @@
 
 <div align="center">
 
-**[Windows 下载](https://github.com/catink/mighty-planner/releases/download/v2.2.0-desktop/Mighty-Planner-2.2.0-Windows-Setup.exe)　 · 　[Mac 下载](https://github.com/catink/mighty-planner/releases/download/v2.2.0-desktop/Mighty-Planner-2.2.0-macOS-Universal.dmg)　 · 　[免安装版](https://github.com/catink/mighty-planner/releases/download/v2.2.0-desktop/Mighty-Planner-2.2.0-Offline.zip)　 · 　[在线体验](https://catink.github.io/mighty-planner/)**
+**[Windows 下载](https://github.com/catink/mighty-planner/releases/download/v2.2.1-desktop/Mighty-Planner-2.2.1-Windows-Setup.exe)　 · 　[Mac 下载](https://github.com/catink/mighty-planner/releases/download/v2.2.1-desktop/Mighty-Planner-2.2.1-macOS-Universal.dmg)　 · 　[免安装版](https://github.com/catink/mighty-planner/releases/download/v2.2.1-desktop/Mighty-Planner-2.2.1-Offline.zip)　 · 　[在线体验](https://catink.github.io/mighty-planner/)**
 
 Windows 10 / 11 x64　 · 　macOS 14+（Apple 芯片和 Intel）　 · 　免安装版也支持 Linux
 
@@ -31,6 +31,8 @@ Windows 10 / 11 x64　 · 　macOS 14+（Apple 芯片和 Intel）　 · 　免�
 
 ## 拖到日期上改期，拖到目标下拆任务
 
+同一级别的任务也能嵌套。例如，把「确认展厅」挂在「筹备展览」这个周目标下，两项都留在本周，不用指定星期几。周目标栏只计最上层的任务。子任务可以继续拆分，解除关联后恢复独立显示。拖到任务标题上是建立关联，拖到空白日期格是改期。
+
 在电脑上，每一条个人待办都能拖动。**拖到哪一天，就安排在哪一天。拖到更大时间跨度的目标上，就成为它的子任务。**
 
 比如，原定周三上午「标注答案页码」，临时有会，改到周五。把它拖到周五上午，再拖到「跑通单篇论文检索」这个周目标上。
@@ -39,7 +41,8 @@ Windows 10 / 11 x64　 · 　macOS 14+（Apple 芯片和 Intel）　 · 　免�
 
 现在，周五的日程和本周目标下都能看到「标注答案页码」。**只需勾一次**，两处都会显示完成，目标树里的进度也随之更新。
 
-- **换一天做**　拖到周历或月历的日期格。要跨月改期，在电脑右侧的小日历先翻到目标月份，再把待办拖到具体日期。已设的提醒仍按原时间触发，需要时请单独调整。
+- **拆分周目标**　新建子任务时，选「周任务」就能留在这一周，不必先定日期。选「日任务」再点具体哪一天。同级任务可以嵌套，子任务只在上级下方显示一次。
+- **换一天做**　拖到周历或月历的日期格。要跨月改期，在电脑右侧的小日历先翻到目标月份，再把待办拖到具体日期。换日期时自动取消原提醒，点「重设提醒」直接为新日期选时间，拖错可「撤销」。只改同一天的时段或关联上级会保留提醒。此行为适用于本版源码，旧版 2.2.0 使用者仍需手动核对旧提醒。
 - **换个上级目标**　日任务能挂到周目标下，也能直接挂到月目标下。周、月、季度目标也可以继续往上挂。关联只改变归属，保留任务原来的日期、时段和提醒。手机上可长按标题拖到目标上，或点「关联」选择已有待办。
 
 ## 基本功能
@@ -56,7 +59,7 @@ Windows 10 / 11 x64　 · 　macOS 14+（Apple 芯片和 Intel）　 · 　免�
 | **截止日期、提醒与重复** | 分开设置计划日期、截止日期和提醒时间。支持每天、周一至周五、每周、每两周、每月、每季度或每年重复。提醒统一按北京时间触发。 |
 | **日历与看板** | 查看最近 7 天的安排。看板按待安排、今天、其他日期、已完成分列，可以把待办拖到今天或标为完成。 |
 | **专注计时与习惯打卡** | 从任务直接开始专注，也可以自由计时。保持应用运行，倒计时结束后自动记录时长。日常习惯可以单独打卡，查看连续天数。 |
-| **统计与复盘** | 按日、周、月、季度或年查看计划达成情况、实际完成项数、各清单进度和专注时长，写下遇到的困难与下一步安排。 |
+| **统计与复盘** | 按日、周、月、季度或年查看计划达成情况、实际完成项数、各清单进度和专注时长。在年视图按需制作年度短片。 |
 | **回收站、备份与日历导出** | 误删的个人计划可从回收站恢复。导出或恢复个人 JSON 备份，也能将已排期的未完成事项导出为 ICS 日历文件。 |
 
 <a id="capture"></a>
@@ -80,6 +83,8 @@ Windows 10 / 11 x64　 · 　macOS 14+（Apple 芯片和 Intel）　 · 　免�
 <a id="mobile"></a>
 
 ### 在手机上，安排时间、设置提醒和补充细节
+
+手机上想把今天的待办移到明天，长按未完成的日任务标题，底部就会出现日期栏。拖到「明天」松手，或先松手再点「明天」。原时段和开始时间会保留。跨日期时旧提醒会取消，可以点「重设提醒」或「撤销」。
 
 下午两点开始检索，周五才截止。打开同一条计划，可以单独设置开始时间、提醒和截止日期。只想改名字时，直接改标题就能保存。
 
@@ -171,9 +176,7 @@ Windows 10 / 11 x64　 · 　macOS 14+（Apple 芯片和 Intel）　 · 　免�
 
 ![左侧是与检索任务关联的专注倒计时，右侧是五个习惯的七天打卡记录和连续天数。](docs/images/rhythm.png)
 
-**统计复盘 · 把下一步留给下次打开项目的自己。** 看看这周完成了哪些任务、花了多少专注时间，再写下具体卡点。比如跨页表格容易漏掉表头，下次就先补两组跨页问题。
-
-![周复盘页展示计划达成 5/11、实际完成 5 项、专注 2 小时 45 分钟，以及各清单完成率和复盘笔记。](docs/images/review.png)
+**统计复盘 · 这一年，你走过的路。** 你可以随时查看日、周、月、季、年统计。到 12 月 31 日，打开个人计划会收到年末邀请。只有点击生成，才会把做成的事、常做的任务、专注时长和习惯记录填入六幕短片。可用本机模板，站点配置模型后也可以生成个性化寄语。详情见[年终短片](YEAR-REVIEW.md)。
 
 <a id="sync-team"></a>
 
@@ -205,7 +208,7 @@ Windows 10 / 11 x64　 · 　macOS 14+（Apple 芯片和 Intel）　 · 　免�
 | 你想做什么 | 入口 |
 |---|---|
 | 先看看手感 | [在线试用](https://catink.github.io/mighty-planner/) · 浏览器直接打开，刷新重置 |
-| 直接在电脑上使用 | [Windows 安装包](https://github.com/catink/mighty-planner/releases/download/v2.2.0-desktop/Mighty-Planner-2.2.0-Windows-Setup.exe) · [Mac 安装包](https://github.com/catink/mighty-planner/releases/download/v2.2.0-desktop/Mighty-Planner-2.2.0-macOS-Universal.dmg) · [免安装版](https://github.com/catink/mighty-planner/releases/download/v2.2.0-desktop/Mighty-Planner-2.2.0-Offline.zip) |
+| 直接在电脑上使用 | [Windows 安装包](https://github.com/catink/mighty-planner/releases/download/v2.2.1-desktop/Mighty-Planner-2.2.1-Windows-Setup.exe) · [Mac 安装包](https://github.com/catink/mighty-planner/releases/download/v2.2.1-desktop/Mighty-Planner-2.2.1-macOS-Universal.dmg) · [免安装版](https://github.com/catink/mighty-planner/releases/download/v2.2.1-desktop/Mighty-Planner-2.2.1-Offline.zip) |
 | 想自己编译 | [单机版构建说明](desktop/README.md) |
 | 在一台电脑上模拟两台设备 | [本地双端体验](LOCAL.md) · Node.js 24，两个独立浏览器会话 |
 | 跨设备同步、团队协作、手机后台提醒 | [部署到自己的 Netlify 账号](AI-SETUP.md) · 先核对免费额度，定时提醒按北京时间 |

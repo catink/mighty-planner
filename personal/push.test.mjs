@@ -198,3 +198,22 @@ test('Temporary outage retries once next tick, provider expiration clears subscr
   )
   assert.equal((await pushSettings(db, guest, { op: 'config' })).enabled, false)
 })
+
+test('A rescheduled task skips the old push and only fires at the newly chosen time', async () => {
+  const db = await fixture()
+  const sent = []
+  const send = async (sub) => sent.push(sub.endpoint)
+  const put = async (date, remind) =>
+    db.setJSON('plans', { data: { tasks: [task('rescheduled', remind, { date })] } })
+  await put('2026-12-22', '2026-12-22T00:00')
+  await put('2026-12-23', '')
+  assert.equal((await dispatchReminders(db, now, send)).sent, 0)
+  assert.equal(sent.length, 0)
+  await put('2026-12-23', '2026-12-23T09:00')
+  const next = reminderMillis('2026-12-23T09:00')
+  await db.setJSON('devices', { sessions: [{ digest: owner.sid, until: next + 60 * min }] })
+  assert.equal((await dispatchReminders(db, next - min, send)).sent, 0)
+  assert.equal((await dispatchReminders(db, next, send)).sent, 1)
+  assert.equal((await dispatchReminders(db, next + min, send)).sent, 0)
+  assert.equal(sent.length, 1)
+})

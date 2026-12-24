@@ -67,7 +67,15 @@ type ShelfProps = {
   unlink: (child: Task, goal: Task) => void
 }
 
-function GoalEntry({ goal, children, props }: { goal: Task; children: Task[]; props: ShelfProps }) {
+type BranchProps = {
+  props: ShelfProps
+  goal: Task
+  byParent: Map<string, Task[]>
+  onShelf: Set<string>
+  parent?: Task
+}
+function GoalEntry({ goal, props, byParent, onShelf, parent }: BranchProps) {
+  const children = byParent.get(goal.id) ?? []
   const [collapsed, fold] = useState(false)
   const [allRows, expand] = useState(false)
   const { all, lists, edit, checkbox, manage, mark, unlink, seeList, visible } = props
@@ -75,10 +83,13 @@ function GoalEntry({ goal, children, props }: { goal: Task; children: Task[]; pr
   const count = children.length ? progress(all, goal.id) : null
   const shown = children.filter((t) => visible.has(t.id))
   const hidden = children.length - shown.length
+  // A nested goal has no other row on this shelf. Keep it in the preview.
+  const preview = shown.filter((t, i) => i < 3 || onShelf.has(t.id))
+  const extra = shown.length - preview.length
   return (
     <div className={'goalEntry' + (goal.done ? ' isDone' : '')}>
       <div
-        className="goalSummary"
+        className={parent ? 'goalChild peerGoal' + (goal.done ? ' completed' : '') : 'goalSummary'}
         draggable
         data-plan-id={goal.id}
         data-goal-id={acceptsPlans(goal) ? goal.id : undefined}
@@ -89,7 +100,7 @@ function GoalEntry({ goal, children, props }: { goal: Task; children: Task[]; pr
           <span>{goal.title}</span>
         </button>
         <div className="goalTools">
-          {cat && (
+          {!parent && cat && (
             <button className="cat" title={cat.name} onClick={() => seeList(cat.id)}>
               <i style={{ background: cat.color }} />
               <span>{cat.name}</span>
@@ -124,43 +135,65 @@ function GoalEntry({ goal, children, props }: { goal: Task; children: Task[]; pr
               关联
             </button>
           )}
-          <button
-            className={'icon goalStar' + (goal.starred ? ' gold' : '')}
-            onClick={() => mark(goal)}
-            title={goal.starred ? '取消重要' : '标为重要'}
-          >
-            <Star fill={goal.starred ? 'currentColor' : 'none'} />
-          </button>
+          {parent ? (
+            <button
+              className="icon"
+              aria-label={'解除关联 · ' + goal.title}
+              title="解除关联，保留原计划"
+              onClick={() => unlink(goal, parent)}
+            >
+              <Link2Off />
+            </button>
+          ) : (
+            <button
+              className={'icon goalStar' + (goal.starred ? ' gold' : '')}
+              onClick={() => mark(goal)}
+              title={goal.starred ? '取消重要' : '标为重要'}
+            >
+              <Star fill={goal.starred ? 'currentColor' : 'none'} />
+            </button>
+          )}
         </div>
       </div>
       {count && !collapsed && (
         <div className="goalChildren">
-          {(allRows ? shown : shown.slice(0, 3)).map((t) => (
-            <div
-              key={t.id}
-              className={'goalChild' + (t.done ? ' completed' : '')}
-              data-plan-id={t.id}
-              data-goal-id={acceptsPlans(t) ? t.id : undefined}
-              draggable
-            >
-              {checkbox(t)}
-              <button className="goalTitle" onClick={() => edit(t)} title={t.title}>
-                <span>{t.title}</span>
-              </button>
-              <small title={when(t)}>{childDate(t)}</small>
-              <button
-                className="icon"
-                aria-label={'解除关联 · ' + t.title}
-                title="解除关联，保留原计划"
-                onClick={() => unlink(t, goal)}
+          {(allRows ? shown : preview).map((t) =>
+            onShelf.has(t.id) ? (
+              <GoalEntry
+                key={t.id}
+                parent={goal}
+                goal={t}
+                props={props}
+                byParent={byParent}
+                onShelf={onShelf}
+              />
+            ) : (
+              <div
+                key={t.id}
+                className={'goalChild' + (t.done ? ' completed' : '')}
+                data-plan-id={t.id}
+                data-goal-id={acceptsPlans(t) ? t.id : undefined}
+                draggable
               >
-                <Link2Off />
-              </button>
-            </div>
-          ))}
-          {shown.length > 3 && (
+                {checkbox(t)}
+                <button className="goalTitle" onClick={() => edit(t)} title={t.title}>
+                  <span>{t.title}</span>
+                </button>
+                <small title={when(t)}>{childDate(t)}</small>
+                <button
+                  className="icon"
+                  aria-label={'解除关联 · ' + t.title}
+                  title="解除关联，保留原计划"
+                  onClick={() => unlink(t, goal)}
+                >
+                  <Link2Off />
+                </button>
+              </div>
+            ),
+          )}
+          {extra > 0 && (
             <button className="goalExpand" onClick={() => expand(!allRows)}>
-              {allRows ? '收起部分子计划' : '查看其余 ' + (shown.length - 3) + ' 项'}
+              {allRows ? '收起部分子计划' : '查看其余 ' + extra + ' 项'}
             </button>
           )}
           {!!hidden && (
@@ -175,7 +208,9 @@ function GoalEntry({ goal, children, props }: { goal: Task; children: Task[]; pr
 }
 
 export function GoalShelf(props: ShelfProps) {
-  const { span, all, goals, add } = props
+  const { span, all, goals: candidates, add } = props
+  const onShelf = new Set(candidates.map((t) => t.id))
+  const goals = candidates.filter((t) => !onShelf.has(t.parent))
   const byParent = useMemo(() => {
     const groups = new Map<string, Task[]>()
     for (const t of all)
@@ -202,7 +237,7 @@ export function GoalShelf(props: ShelfProps) {
         <span className="fill" />
         {goals.length > 0 && (
           <span className="goalHint">
-            <span className="goalTouchHint">长按标题，</span>把{nextLabel[span]}拖到目标上，或点「关联」
+            <span className="goalTouchHint">长按标题，</span>可拖入同级或更小的计划，也可点「关联」
           </span>
         )}
         <button className="goalAdd" title={'添加' + title} onClick={add}>
@@ -211,7 +246,7 @@ export function GoalShelf(props: ShelfProps) {
         </button>
       </div>
       {goals.map((t) => (
-        <GoalEntry key={t.id} goal={t} children={byParent.get(t.id) || []} props={props} />
+        <GoalEntry key={t.id} goal={t} byParent={byParent} onShelf={onShelf} props={props} />
       ))}
       {!goals.length && (
         <button className="goalEmpty" onClick={add}>
@@ -318,7 +353,7 @@ export function LinkDialog({
                 <span>
                   <strong className={t.done ? 'strike' : ''}>{t.title}</strong>
                   <small>
-                    {cat && (
+                    {!parent && cat && (
                       <>
                         <i style={{ background: cat.color }} />
                         {cat.name} ·{' '}

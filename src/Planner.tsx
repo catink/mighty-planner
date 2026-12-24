@@ -17,7 +17,7 @@ import { range, dayOf, md, short, slots, spans, late, ends, timeText, when } fro
 import type { Span, Slot, Task, List } from './types'
 import { Scene } from './Scene'
 import { PeriodPages } from './PeriodPages'
-import { acceptsPlans } from './hierarchy'
+import { acceptsPlans, peerRows } from './hierarchy'
 
 export type PlannerProps = {
   part: Slot | ''
@@ -29,7 +29,7 @@ export type PlannerProps = {
   tasks: Task[]
   listsById: ReadonlyMap<string, List>
   goals: (goals: Task[]) => ReactNode
-  row: (t: Task, compact?: boolean) => ReactNode
+  row: (t: Task, compact?: boolean, depth?: number) => ReactNode
   go: (span: Span, date: string, end?: string) => void
   edit: (t: Task) => void
   add: (preset: Partial<Task>) => void
@@ -83,7 +83,7 @@ export function Planner(p: PlannerProps) {
         {[...groups.entries()].map(([l, ts]) => (
           <div key={l}>
             <h3>{l}</h3>
-            {ts.map((t) => row(t))}
+            {peerRows(ts).map(({ task, depth }) => row(task, false, depth))}
           </div>
         ))}
         {!items.length && (
@@ -136,7 +136,7 @@ export function Planner(p: PlannerProps) {
                   )}
                 </div>
                 {arr.length ? (
-                  arr.map((t) => row(t))
+                  peerRows(arr).map(({ task, depth }) => row(task, false, depth))
                 ) : (
                   <button className="partAdd" onClick={create}>
                     <Plus />
@@ -175,9 +175,9 @@ export function Planner(p: PlannerProps) {
                         {s === 'any' ? '全天' : slots[s]}
                         <Plus />
                       </button>
-                      {items
-                        .filter((t) => t.span === 'day' && t.date === d && t.slot === s)
-                        .map((t) => row(t, true))}
+                      {peerRows(
+                        items.filter((t) => t.span === 'day' && t.date === d && t.slot === s),
+                      ).map(({ task, depth }) => row(task, true, depth))}
                     </div>
                   )
                 })}
@@ -218,7 +218,9 @@ export function Planner(p: PlannerProps) {
                       <Plus />
                     </button>
                   </div>
-                  {arr.slice(0, 3).map((t) => row(t, true))}
+                  {peerRows(arr)
+                    .slice(0, 3)
+                    .map(({ task, depth }) => row(task, true, depth))}
                   {arr.length > 3 && (
                     <button className="more" onClick={() => go('day', d)}>
                       还有 {arr.length - 3} 项
@@ -271,10 +273,9 @@ export function Planner(p: PlannerProps) {
                   </button>
                 ))}
               </div>
-              {ts
-                .sort((a, b) => Number(b.span === unit) - Number(a.span === unit))
+              {peerRows(ts.sort((a, b) => Number(b.span === unit) - Number(a.span === unit)))
                 .slice(0, visibleCount)
-                .map((t) => row(t))}
+                .map(({ task, depth }) => row(task, false, depth))}
               {ts.length > visibleCount && (
                 <button className="more" onClick={() => go(unit, start)}>
                   查看全部 {ts.length} 项 <ArrowUpRight />
@@ -355,7 +356,9 @@ export function Rail(p: PlannerProps) {
           各级计划
         </h3>
         {(['year', 'quarter', 'month', 'week'] as Span[]).map((s, i) => {
-          const all = tasks.filter((t) => t.span === s && inPeriod(t, s, date)),
+          const all = peerRows(tasks.filter((t) => t.span === s && inPeriod(t, s, date)))
+              .filter((r) => !r.depth)
+              .map((r) => r.task),
             todo = all.filter((t) => !t.done)
           const start = bounds(s, date)[0]
           const name = [

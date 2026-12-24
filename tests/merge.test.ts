@@ -336,3 +336,32 @@ test('同一个 ID 的新增记录内容不同时提示，两个独立新增即�
   assert.equal(m.tasks.length, 2)
   assert.equal(m.tasks[0].notes, '本机')
 })
+
+test('两端分别改期和设置提醒时，两个解决方案都保留各自的日期和提醒', () => {
+  for (const remind of ['', '2026-12-20T08:00']) {
+    const [base, a, b] = copies([plan('同步', { remind })])
+    Object.assign(a.tasks[0], { date: '2026-12-21', remind: '', notes: '保留备注' })
+    Object.assign(b.tasks[0], { remind: '2026-12-20T09:00', starred: true })
+    assert.deepEqual(verify(base, a, b, true).tasks[0], { ...a.tasks[0], starred: true })
+    assert.deepEqual(verify(base, b, a, true).tasks[0], { ...b.tasks[0], notes: '保留备注' })
+  }
+})
+
+test('改期与清空旧提醒可以和另一端的改名一起同步', () => {
+  const [base, a, b] = copies([plan('同步', { remind: '2026-12-19T09:00' })])
+  Object.assign(a.tasks[0], { date: '2026-12-21', remind: '' })
+  b.tasks[0].title = '新标题'
+  const expected = { ...a.tasks[0], title: '新标题' }
+  assert.deepEqual(verify(base, a, b).tasks[0], expected)
+  assert.deepEqual(verify(base, b, a).tasks[0], expected)
+})
+
+test('两端改到不同日期，不能把另一端新选的提醒挂到本机日期上', () => {
+  const [base, a, b] = copies([plan('同步')])
+  a.tasks[0].date = '2026-12-21'
+  Object.assign(b.tasks[0], { date: '2026-12-22', remind: '2026-12-21T20:00' })
+  assert.deepEqual(verify(base, a, b, true), a)
+  assert.deepEqual(verify(base, b, a, true), b)
+  a.tasks[0].date = b.tasks[0].date
+  assert.deepEqual(verify(base, a, b), b)
+})

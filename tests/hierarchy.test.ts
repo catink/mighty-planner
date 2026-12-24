@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { canAttach, changeLinks, overlaps } from '../src/hierarchy'
+import { canAttach, changeLinks, overlaps, peerRows } from '../src/hierarchy'
 import { newTask, progress, reconcile, toggleDone } from '../src/model'
 import type { Task } from '../src/types'
 
@@ -39,7 +39,7 @@ test('跨年周与两个月相交，改上级只转移已有分支，不复制�
   )
 })
 
-test('排除删除、重复上级、循环、反向、同级和过期解除请求，批量修改全部成功才应用', () => {
+test('排除删除、重复上级、循环、反向和过期解除请求，批量修改全部成功才应用', () => {
   const ts = [
     task('x', 'day'),
     task('d', 'day', { deleted: 88 }),
@@ -101,4 +101,33 @@ test('多选、改挂、勾选与重新开启同步更新各级进度', () => {
   assert.deepEqual(progress(done, 'm'), { done: 3, total: 3 })
   assert.equal(index(done).get('m')?.done, 82)
   assert.deepEqual(toggleDone(done, 'a'), next)
+})
+
+test('same-level branches retain their own schedule, cannot cycle, and only indent visible peers', () => {
+  for (const span of ['day', 'week', 'month', 'quarter', 'year', 'range'] as const) {
+    const a = task('a', span, { end: span === 'range' ? '2026-12-31' : '' })
+    const b = task('b', span, { date: '2026-12-31', end: span === 'range' ? '2027-01-03' : '' })
+    const c = task('c', span, { parent: b.id, end: span === 'range' ? '2026-12-31' : '' })
+    const input = [c, b, a]
+    assert(canAttach(index(input), 'b', 'a'))
+    const after = changeLinks(input, 'a', new Map([['b', true]]))
+    assert.deepEqual(after[1], { ...b, parent: 'a' })
+    assert(!canAttach(index(after), 'a', 'c'))
+    assert.deepEqual(
+      peerRows(after).map(({ task, depth }) => [task.id, depth]),
+      [
+        ['a', 0],
+        ['b', 1],
+        ['c', 2],
+      ],
+    )
+    assert.deepEqual(
+      peerRows(after.slice(0, 2)).map(({ task, depth }) => [task.id, depth]),
+      [
+        ['b', 0],
+        ['c', 1],
+      ],
+    )
+    assert.deepEqual(progress(toggleDone(after, 'c'), 'a'), { done: 1, total: 1 })
+  }
 })

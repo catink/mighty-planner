@@ -162,3 +162,5 @@ export function Teams({ back }: { back: () => void }) {
 }
 
 export const registerUpdates = () => {}
+
+export const fetchAnnual = disabled

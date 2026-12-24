@@ -64,6 +64,17 @@ export function bounds(span: Span, date: string, end = ''): [string, string] {
       return [date, end || date]
   }
 }
+// Compare the actual planning period, not the reminder's own day. A reminder
+// may have been deliberately scheduled before the plan starts.
+type PlanPeriod = Pick<Task, 'span' | 'date' | 'end'>
+export function samePlanPeriod(a: PlanPeriod, b: PlanPeriod): boolean {
+  if (a.span !== b.span) return false
+  if (a.date === b.date && a.end === b.end) return true
+  const [from, to] = bounds(a.span, a.date, a.end)
+  const [nextFrom, nextTo] = bounds(b.span, b.date, b.end)
+  return from === nextFrom && to === nextTo
+}
+
 export function periodLabel(span: Span, date: string, end = ''): string {
   const [a, b] = bounds(span, date, end)
   if (!a) return '收件箱'

@@ -1,3 +1,26 @@
+.reminder-change {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 12px;
+  margin: 8px 0 4px;
+  background: var(--soft);
+  color: var(--ink);
+  border-radius: 10px;
+  font-size: 13px;
+}
+.reminder-change button {
+  color: var(--blue);
+  min-height: 36px;
+  padding: 0 5px;
+  font-weight: 600;
+}
+.toast button {
+  flex: none;
+  white-space: nowrap;
+}
 .reminder-picks {
   margin: 3px 0 10px;
   font-size: 13px;

@@ -1,3 +1,4 @@
+import { ReviewInvite } from './ReviewInvite'
 import { useState, useRef, useEffect, useMemo, type CSSProperties, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -52,6 +53,7 @@ import {
   periodLabel,
   progress,
   reconcile,
+  samePlanPeriod,
   today,
   toggleDone,
 } from './model'
@@ -74,7 +76,9 @@ import { bridge, load, demo, native, reminders, save } from './io'
 import { Planner, Rail, type PlannerProps } from './Planner'
 import { canAttach, changeLinks, acceptsPlans, type LinkChanges } from './hierarchy'
 import { GoalShelf, LinkDialog } from './GoalShelf'
+import { DateDropBar } from './DateDropBar'
 import { useGoalDrag } from './useGoalDrag'
+import { ChildStart } from './ChildPeriod'
 import { Editor, Named, Dialog } from './Editor'
 import { ListPicker } from './ListPicker'
 import { FocusPanel, Settings, Review, Habits, clock, initTimer } from './Tools'
@@ -171,7 +175,7 @@ function App({ initial, firstTeam }: { initial: Data; firstTeam: string }) {
   const [quickList, setQuickList] = useState<string>()
   const quickInput = useRef<HTMLInputElement>(null)
   const [modal, setModal] = useState(''),
-    [editTask, edit] = useState<Task | null>(null),
+    [editor, setEditor] = useState<{ task: Task; openReminder: boolean } | null>(null),
     [target, setTarget] = useState(''),
     [hidden, hide] = useState(false)
   const [query, search] = useState(''),
@@ -181,7 +185,12 @@ function App({ initial, firstTeam }: { initial: Data; firstTeam: string }) {
     [priority, rank] = useState(''),
     [showDone, show] = useState(true),
     [sort, sortBy] = useState('')
+  const editTask = editor?.task
+  function edit(task: Task | null, openReminder = false) {
+    setEditor(task ? { task, openReminder } : null)
+  }
   const [msg, message] = useState(''),
+    [resetId, setResetId] = useState(''),
     [error, fail] = useState(''),
     [filter, filters] = useState(false),
     [timer, setTimer] = useState(initTimer),
@@ -239,10 +248,12 @@ function App({ initial, firstTeam }: { initial: Data; firstTeam: string }) {
   const tool = ['habits', 'focus', 'review'].includes(page),
     canAdd = !tool && !['done', 'trash'].includes(page)
   const filtersOn = !!(filterList || tag || priority || sort || !showDone)
-  function tell(x: string) {
+  const resetTask = byId.get(resetId)
+  function tell(x: string, reminderId = '') {
     message(x)
+    setResetId(reminderId)
     clearTimeout(timerId.current)
-    timerId.current = window.setTimeout(() => message(''), 3600)
+    timerId.current = window.setTimeout(() => message(''), reminderId ? 8000 : 3600)
   }
   function close() {
     setModal('')
@@ -269,7 +280,9 @@ function App({ initial, firstTeam }: { initial: Data; firstTeam: string }) {
     setListView(false)
     if (!plan) reset()
   }
+  const [annualPeriod, setAnnualPeriod] = useState<{ span: 'year'; date: string }>()
   function see(p: string) {
+    setAnnualPeriod(undefined)
     reset()
     filters(false)
     setPage(p)
@@ -387,12 +400,17 @@ function App({ initial, firstTeam }: { initial: Data; firstTeam: string }) {
       next.delete(t.id)
       fold(next)
     }
+    if (t.span === 'week') {
+      message('')
+      setTarget(t.id)
+      setModal('child-period')
+      return
+    }
     const s: Span = (
       {
         year: 'quarter',
         quarter: 'month',
         month: 'week',
-        week: 'day',
         day: 'day',
         range: 'day',
         inbox: 'inbox',
@@ -421,7 +439,12 @@ function App({ initial, firstTeam }: { initial: Data; firstTeam: string }) {
           : '已更新 ' + changes.size + ' 项关联'
     mutate(next, label)
   }
-  useGoalDrag({
+  const dateDrop = useGoalDrag({
+    dateTask: (id) => {
+      const t = byId.get(id)
+      return t?.span === 'day' && !t.deleted && !t.done ? { id, date: t.date, title: t.title } : null
+    },
+    reschedule: (id, date) => move(id, date),
     enabled: !shared && !modal && !editTask && page !== 'trash',
     canAttach: (childId, goalId) => canAttach(byId, childId, goalId),
     attach: (childId, goalId) => linkPlans(goalId, new Map([[childId, true]])),
@@ -435,19 +458,18 @@ function App({ initial, firstTeam }: { initial: Data; firstTeam: string }) {
       !confirm('将' + names[t.span] + '改为日计划？子计划会保留原来的时间。')
     )
       return
-    patch(
-      t,
-      {
-        span: 'day',
-        date: d,
-        end: '',
-        slot: slot || t.slot,
-        time: slot && slot !== t.slot ? '' : t.time,
-        anchor: t.date === d ? t.anchor : '',
-        order: Date.now(),
-      },
-      '已安排到' + short(d) + (slot ? slots[slot] : '') + (t.remind ? '，提醒时间保持原样' : ''),
-    )
+    const period = { span: 'day' as const, date: d, end: '' }
+    const clear = !!t.remind && !samePlanPeriod(t, period)
+    patch(t, {
+      ...period,
+      slot: slot || t.slot,
+      time: slot && slot !== t.slot ? '' : t.time,
+      anchor: t.date === d ? t.anchor : '',
+      order: Date.now(),
+      remind: clear ? '' : t.remind,
+    })
+    if (clear) tell('已改到' + short(d) + '，原提醒已取消', id)
+    else tell('已安排到' + short(d) + (slot ? slots[slot] : ''))
   }
   function remove(t: Task) {
     const below = descendants(data.tasks, t.id)
@@ -480,12 +502,14 @@ function App({ initial, firstTeam }: { initial: Data; firstTeam: string }) {
     see('focus')
   }
   function persist(t: Task, children: Task[], open?: Task) {
-    const exists = byId.has(t.id)
+    const original = byId.get(t.id)
     const next = [
-      ...(exists ? data.tasks.map((x) => (x.id === t.id ? t : x)) : [...data.tasks, t]),
+      ...(original ? data.tasks.map((x) => (x.id === t.id ? t : x)) : [...data.tasks, t]),
       ...children,
     ]
-    if (!mutate(next, exists ? '已保存修改' : '已添加到' + when(t))) return
+    if (!mutate(next)) return
+    if (original?.remind && !t.remind && !samePlanPeriod(original, t)) tell('已改期，原提醒已取消', t.id)
+    else tell(original ? '已保存修改' : '已添加到' + when(t))
     edit(open || null)
   }
   function quickDraft(text: string, listId: string) {
@@ -583,6 +607,7 @@ function App({ initial, firstTeam }: { initial: Data; firstTeam: string }) {
   }, [timer, data])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if (document.querySelector('.filmPlayer[open]')) return
       if (shared || modal || editTask || e.isComposing) return
       const typing = ['INPUT', 'SELECT', 'TEXTAREA'].includes((e.target as HTMLElement)?.tagName)
       if (e.key === 'Escape') {
@@ -712,7 +737,7 @@ function App({ initial, firstTeam }: { initial: Data; firstTeam: string }) {
       </button>
     )
   }
-  function row(t: Task, compact = false): ReactNode {
+  function row(t: Task, compact = false, depth = 0): ReactNode {
     const cat = listsById.get(t.list)
     const amount = parents.has(t.id) ? progress(tasks, t.id) : null
     const up = byId.get(t.parent)
@@ -723,7 +748,12 @@ function App({ initial, firstTeam }: { initial: Data; firstTeam: string }) {
         data-plan-id={!t.deleted ? t.id : undefined}
         data-goal-id={acceptsPlans(t) ? t.id : undefined}
         draggable={!t.deleted}
-        style={cat ? ({ '--list-color': cat.color } as CSSProperties) : undefined}
+        style={
+          {
+            '--list-color': cat?.color,
+            marginInlineStart: depth ? Math.min(depth, 3) * (compact ? 6 : 16) : undefined,
+          } as CSSProperties
+        }
         onDragStart={(e) => {
           e.dataTransfer.setData('text/shixu', t.id)
           e.dataTransfer.effectAllowed = 'move'
@@ -1142,6 +1172,17 @@ function App({ initial, firstTeam }: { initial: Data; firstTeam: string }) {
             <button onClick={() => setModal('settings')}>导出</button>
           </div>
         )}
+        {plan && !inDemo && !modal && !editTask && (
+          <ReviewInvite
+            data={data}
+            today={now}
+            commit={commit}
+            open={(span, date) => {
+              see('review')
+              setAnnualPeriod({ span, date })
+            }}
+          />
+        )}
         <div className="toolbar">
           <div className="line left">
             <button className="icon sidebarToggle" title="切换侧栏" onClick={() => hide(!hidden)}>
@@ -1461,7 +1502,14 @@ function App({ initial, firstTeam }: { initial: Data; firstTeam: string }) {
               ) : page === 'focus' ? (
                 <FocusPanel data={data} state={timer} set={setTimer} remaining={remaining} />
               ) : page === 'review' ? (
-                <Review data={data} commit={commit} />
+                <Review
+                  key={annualPeriod?.date}
+                  initialPeriod={annualPeriod}
+                  data={data}
+                  commit={commit}
+                  demo={inDemo}
+                  cloud={!inDemo && personalSite && syncStatus.linked}
+                />
               ) : page === 'board' ? (
                 board()
               ) : (
@@ -1510,6 +1558,7 @@ function App({ initial, firstTeam }: { initial: Data; firstTeam: string }) {
         blocked={!!modal || !!editTask || inDemo}
         openTask={(t) => edit(t)}
       />
+      {dateDrop.tray && <DateDropBar {...dateDrop} tray={dateDrop.tray} />}
       <MobileNav
         teams={personalSite && (!inDemo || trial) ? () => share(true) : undefined}
         page={page}
@@ -1522,6 +1571,17 @@ function App({ initial, firstTeam }: { initial: Data; firstTeam: string }) {
       />
       {modal === 'sync' && sync.current && (
         <CloudPanel client={sync.current} state={syncStatus} close={close} notify={tell} />
+      )}
+      {modal === 'child-period' && byId.get(target)?.span === 'week' && (
+        <Dialog label="新建子计划" close={close}>
+          <ChildStart
+            date={byId.get(target)!.date}
+            create={(choice) => {
+              close()
+              add({ ...choice, parent: target, list: byId.get(target)!.list })
+            }}
+          />
+        </Dialog>
       )}
       {modal === 'links' && byId.has(target) && (
         <LinkDialog
@@ -1590,6 +1650,7 @@ function App({ initial, firstTeam }: { initial: Data; firstTeam: string }) {
         <Editor
           key={editTask.id}
           task={editTask}
+          openReminder={editor?.openReminder}
           data={data}
           close={close}
           persist={persist}
@@ -1633,11 +1694,21 @@ function App({ initial, firstTeam }: { initial: Data; firstTeam: string }) {
           className={trial && msg.startsWith('体验版') ? 'toast trialWarning' : 'toast'}
           role="status"
         >
-          {msg}
+          <span>{msg}</span>
+          {resetTask && !resetTask.deleted && !resetTask.remind && !editTask && !modal && (
+            <button
+              onClick={() => {
+                message('')
+                edit(resetTask, true)
+              }}
+            >
+              重设提醒
+            </button>
+          )}
           {undo.current.length > 0 && msg !== '已撤销' && !(trial && msg.startsWith('体验版')) && (
             <button onClick={revert}>撤销</button>
           )}
-          <button onClick={() => message('')}>
+          <button aria-label="关闭提示" onClick={() => message('')}>
             <X />
           </button>
         </div>

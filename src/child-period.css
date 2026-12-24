@@ -1,0 +1,41 @@
+.childPeriod {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 10px 0;
+}
+.childTypes,
+.childDays {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+.childDays {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+.childPeriod button {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 0;
+  gap: 3px;
+  height: auto;
+  min-height: 48px;
+  min-width: 0;
+  font-size: 14px;
+  border: 1px solid var(--hair);
+  border-radius: 9px;
+}
+.childDays button {
+  font-size: 12px;
+}
+.childPeriod button small {
+  margin: 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+.childPeriod button[aria-pressed='true'] {
+  color: var(--blue);
+  border-color: var(--blue);
+  background: #eef3ff;
+}
